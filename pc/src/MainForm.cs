@@ -18,6 +18,10 @@ public sealed class MainForm : Form
     readonly CheckBox _content = new() { Text = "요약 · 질문 내용을 알림에 넣기 (끄면 제목만)", AutoSize = true };
     readonly NumericUpDown _min = new() { Minimum = 0, Maximum = 3600, Width = 70 };
     readonly TextBox _server = new() { Width = 260 };
+    readonly Label _upd = new() { AutoSize = true, MaximumSize = new Size(270, 0), Text = "지금 버전 " + Program.Version };
+    readonly Button _updCheck = Btn("업데이트 확인", null);
+    readonly Button _updGet = Btn("받아서 설치", null, primary: true);
+    Updater.Release _rel;
     static readonly Color Accent = Color.FromArgb(0x2E, 0x8B, 0x57);
 
     public MainForm()
@@ -62,6 +66,14 @@ public sealed class MainForm : Form
             Text = "알림은 PC 에서 암호화(AES-256-GCM)되어 중계 서버를 거쳐 폰에서만 풀립니다. 서버는 내용을 읽을 수 없습니다.",
             AutoSize = true, MaximumSize = new Size(270, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 8, 3, 3),
         });
+        left.Controls.Add(Title("업데이트"));
+        left.Controls.Add(_upd);
+        var updBtns = new FlowLayoutPanel { AutoSize = true };
+        updBtns.Controls.Add(_updCheck); updBtns.Controls.Add(_updGet);
+        left.Controls.Add(updBtns);
+        _updCheck.Click += async (_, _) => await CheckUpdate(true);
+        _updGet.Click += async (_, _) => await GetUpdate();
+        _updGet.Visible = false;
         root.Controls.Add(left, 0, 1);
 
         // ── 오른쪽: 후크 · 규칙 · 테스트
@@ -122,6 +134,50 @@ public sealed class MainForm : Form
         var timer = new System.Windows.Forms.Timer { Interval = 3000 };
         timer.Tick += (_, _) => RefreshLog();
         timer.Start();
+        Shown += async (_, _) => { if (Updater.Due()) await CheckUpdate(false); };
+    }
+
+    async Task CheckUpdate(bool manual)
+    {
+        _updCheck.Enabled = false; _upd.ForeColor = SystemColors.ControlText;
+        _upd.Text = "확인 중…";
+        var r = await Updater.LatestAsync();
+        _updCheck.Enabled = true;
+        if (r.Error != null)
+        {
+            _upd.Text = $"지금 버전 {Program.Version}" + (manual ? "\n확인하지 못했습니다: " + r.Error : "");
+            return;
+        }
+        Updater.MarkChecked(r.VerText);
+        _rel = r;
+        if (r.Newer)
+        {
+            _upd.ForeColor = Accent;
+            _upd.Text = $"새 버전 {r.VerText} 이 나왔습니다 (지금 {Program.Version})" + (r.ExeUrl == null ? "\n릴리스에 실행 파일이 없어 사이트에서 받아 주세요." : "");
+            _updGet.Visible = true;
+            _updGet.Text = r.ExeUrl != null ? "받아서 설치" : "릴리스 열기";
+        }
+        else { _upd.Text = $"지금 버전 {Program.Version} · 최신입니다"; _updGet.Visible = false; }
+    }
+
+    async Task GetUpdate()
+    {
+        if (_rel == null) return;
+        if (_rel.ExeUrl == null) { Process.Start(new ProcessStartInfo(_rel.Url) { UseShellExecute = true }); return; }
+        _updGet.Enabled = _updCheck.Enabled = false;
+        try
+        {
+            string path = await Updater.DownloadAsync(_rel, new Progress<int>(p => _upd.Text = $"새 버전 {_rel.VerText} 받는 중… {p}%"));
+            _upd.Text = "설치하는 중… 창이 잠깐 닫혔다가 다시 열립니다.";
+            Log.Write($"업데이트 {_rel.VerText} 받음");
+            Updater.Launch(path);
+            Close();
+        }
+        catch (Exception ex)
+        {
+            _upd.Text = "받지 못했습니다: " + ex.Message;
+            _updGet.Enabled = _updCheck.Enabled = true;
+        }
     }
 
     void SaveRules()
@@ -207,7 +263,7 @@ public sealed class MainForm : Form
     {
         var b = new Button { Text = text, AutoSize = true, Padding = new Padding(8, 3, 8, 3), FlatStyle = FlatStyle.System };
         if (primary) b.Font = new Font("Malgun Gothic", 9.5f, FontStyle.Bold);
-        b.Click += click;
+        if (click != null) b.Click += click;
         return b;
     }
 }

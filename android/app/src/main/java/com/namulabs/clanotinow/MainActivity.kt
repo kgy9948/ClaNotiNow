@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
             notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
         ListenService.start(this)
         ResetAlarm.schedule(this)
+        UpdateCheck.init(this); UpdateCheck.cleanup(this)
         setContent {
             val dark = isSystemInDarkTheme()
             val scheme = if (dark) darkColorScheme(primary = Color(0xFF6FD69B), secondary = Coral, background = Color(0xFF0F1512), surface = Color(0xFF0F1512), surfaceVariant = Color(0xFF1C2621))
@@ -96,6 +97,7 @@ private fun Screen() {
     val ctx = LocalContext.current as MainActivity
     val scope = rememberCoroutineScope()
     var showSettings by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { UpdateCheck.autoCheck(ctx) }
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -111,6 +113,7 @@ private fun Screen() {
                 IconButton(onClick = { showSettings = !showSettings }) { Icon(Icons.Filled.Settings, "설정") }
             }
         }
+        UpdateCheck.offer?.let { r -> item { UpdateCard(ctx, scope, r) } }
         item { StatusCard(ctx) }
         if (Store.usage != null) item { UsageCard() }
         if (showSettings || !Store.paired) item { SettingsCard(ctx, scope) }
@@ -199,6 +202,17 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
                 }) { Text("배터리 최적화 제외") }
             }
+            Spacer(Modifier.height(6.dp))
+            Text("업데이트", fontWeight = FontWeight.Bold)
+            Toggle("하루 한 번 새 버전 확인", UpdateCheck.auto) { UpdateCheck.changeAuto(it) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("지금 버전 ${UpdateCheck.current(ctx)}", Modifier.weight(1f), fontSize = 14.sp)
+                OutlinedButton(enabled = !UpdateCheck.checking, onClick = { scope.launch { UpdateCheck.autoCheck(ctx, force = true) } }) {
+                    Text(if (UpdateCheck.checking) "확인 중…" else "업데이트 확인")
+                }
+            }
+            if (UpdateCheck.offer == null) UpdateCheck.status?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Spacer(Modifier.height(6.dp))
             if (Store.paired) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { scope.launch { selfTest(ctx) } }) { Text("이 폰으로 테스트") }
@@ -206,6 +220,26 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
                 }
                 Text("다른 PC 로 바꾸려면:", fontSize = 13.sp)
                 PairButtons(ctx)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineScope, r: UpdateCheck.Release) {
+    Card(colors = CardDefaults.cardColors(containerColor = Green.copy(alpha = 0.16f))) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("새 버전 ${r.versionText} 이 나왔어요", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("지금 ${UpdateCheck.current(ctx)}" + (if (r.apkSize > 0) " · ${r.apkSize / 1_048_576} MB" else ""), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (r.notes.isNotBlank()) Text(r.notes.lines().filter { it.isNotBlank() }.take(6).joinToString(" · "), fontSize = 13.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
+            if (UpdateCheck.progress >= 0) LinearProgressIndicator(progress = { UpdateCheck.progress / 100f }, Modifier.fillMaxWidth())
+            UpdateCheck.status?.let { Text(it, fontSize = 13.sp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = UpdateCheck.progress < 0, onClick = {
+                    if (r.apkUrl != null) scope.launch { UpdateCheck.downloadAndInstall(ctx, r) }
+                    else runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.url))) }
+                }) { Text(if (UpdateCheck.progress >= 0) "받는 중 ${UpdateCheck.progress}%" else if (r.apkUrl != null) "받아서 설치" else "릴리스 열기") }
+                TextButton(onClick = { UpdateCheck.later(r) }) { Text("나중에") }
             }
         }
     }

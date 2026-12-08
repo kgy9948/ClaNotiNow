@@ -66,7 +66,7 @@ class ListenService : Service() {
         while (currentCoroutineContext().isActive && Store.paired) {
             try {
                 val since = Store.lastId ?: Store.pairedAt.toString()
-                val req = Request.Builder().url("${Store.server}/${Store.topic}/json?since=$since").header("User-Agent", "ClaNotiNow-Android/1.0").build()
+                val req = Request.Builder().url("${Store.server}/${Store.topic}/json?since=$since").header("User-Agent", "ClaNotiNow-Android/" + UpdateCheck.current(this)).build()
                 Store.status = "연결 중…"
                 val c = http.newCall(req); call = c
                 c.execute().use { res ->
@@ -87,6 +87,8 @@ class ListenService : Service() {
     }
 
     private fun handle(ev: JSONObject) {
+        // 연결 · keepalive 때마다 업데이트 자동 확인 차례인지 본다 (20시간에 한 번만 실제로 확인)
+        if (ev.optString("event") in setOf("open", "keepalive")) scope.launch { runCatching { UpdateCheck.autoCheck(this@ListenService, fromService = true) } }
         if (ev.optString("event") != "message") return
         val id = ev.optString("id")
         val key = Store.key ?: return

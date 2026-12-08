@@ -26,6 +26,7 @@ public static class Program
             case "hook": return Hook();
             case "statusline": return StatusLine();
             case "test": return Test();
+            case "apply-update": return ApplyUpdate(args);
             case "decode": return Decode(args.Length > 1 ? args[1] : Console.In.ReadToEnd());
             case "send":      // (개발용) stdin 의 알림 JSON 을 그대로 보냄 (데모 · 시험)
             {
@@ -56,6 +57,45 @@ public static class Program
         ApplicationConfiguration.Initialize();
         Application.Run(new MainForm());
         return 0;
+    }
+
+    /// <summary>
+    /// 업데이트 적용: 받은 새 파일이 "apply-update 〈옛 창 pid〉 〈옛 실행 파일〉" 로 실행된다.
+    /// 옛 창이 닫히길 기다렸다가 옛 실행 파일과 후크 설치 위치(있으면)를 자기 자신으로 덮어쓰고, 새 버전 창을 연다.
+    /// 후크가 마침 실행 중이면 파일이 잠겨 있을 수 있어 몇 번 다시 해 본다.
+    /// </summary>
+    static int ApplyUpdate(string[] args)
+    {
+        string me = Environment.ProcessPath ?? Application.ExecutablePath;
+        try
+        {
+            if (args.Length > 1 && int.TryParse(args[1], out int pid))
+                try { using var p = System.Diagnostics.Process.GetProcessById(pid); p.WaitForExit(15000); } catch { }
+            var targets = new List<string>();
+            if (args.Length > 2) targets.Add(Path.GetFullPath(args[2]));
+            if (File.Exists(InstallPath) && !targets.Contains(InstallPath, StringComparer.OrdinalIgnoreCase)) targets.Add(InstallPath);
+            string open = null;
+            foreach (var t in targets)
+            {
+                if (string.Equals(t, me, StringComparison.OrdinalIgnoreCase)) continue;
+                for (int i = 0; ; i++)
+                {
+                    try { File.Copy(me, t, true); open ??= t; break; }
+                    catch (IOException) when (i < 40) { Thread.Sleep(250); }
+                    catch (UnauthorizedAccessException) when (i < 40) { Thread.Sleep(250); }
+                }
+            }
+            Log.Write($"업데이트 {Version} 설치 · " + string.Join(", ", targets));
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(open ?? me) { UseShellExecute = false });
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Log.Write("업데이트 오류 " + ex.Message);
+            ApplicationConfiguration.Initialize();
+            MessageBox.Show("업데이트를 마치지 못했습니다: " + ex.Message + "\n\n" + Updater.ReleasesUrl + " 에서 직접 받아 주세요.", "ClaNotiNow");
+            return 1;
+        }
     }
 
     static int Hook()

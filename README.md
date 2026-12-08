@@ -45,6 +45,7 @@ PC 에는 **ClaNotiNow.exe**, 폰에는 **ClaNotiNow 앱**을 설치하고 QR �
 | 🟠🔴 **사용량 경고** | 5시간 · 주간 사용량이 **80%(주황) · 90%(빨강) · 99% · 100%** 를 넘을 때 한 번씩 |
 | 🔄🎉 **초기화 알림** | **5시간 한도 초기화**, **주간 한도 완전 초기화** 시각에 폰이 직접 알림 (PC 가 꺼져 있어도) |
 | 🔒 **종단간 암호화** | 알림은 PC 에서 AES-256-GCM 으로 암호화되어 중계 서버를 거쳐 폰에서만 풀립니다 |
+| ⬆️ **업데이트 확인** | PC 창과 폰 앱이 하루 한 번 GitHub 최신 릴리스를 확인하고, 새 버전이면 **받아서 설치**까지 한 번에 |
 | 🪶 **가벼움** | PC 쪽은 상주 프로그램 없음 (Claude Code 가 부를 때만 0.5초 실행). 폰은 연결 하나만 유지 |
 
 <table><tr>
@@ -114,6 +115,7 @@ cd android; .\gradlew.bat assembleRelease
 |---|---|
 | `pc/src/Core.cs` | 후크 입력 · transcript 요약 · 세션 추적 · 사용량 판단 (DeckNow 플러그인과 같은 파일) |
 | `pc/src/Relay.cs` | 압축 · AES-256-GCM · 중계 서버 전송 |
+| `pc/src/Updater.cs` | GitHub 최신 릴리스 확인 · 새 실행 파일 받기 (교체는 `apply-update`) |
 | `pc/src/HookSetup.cs` | `~/.claude/settings.json` 후크 · statusline 설치/제거 (백업) |
 | `android/` | 폰 앱 (Compose, 연결 유지 서비스, 초기화 알람) |
 
@@ -128,6 +130,7 @@ cd android; .\gradlew.bat assembleRelease
 - **Questions right away**: AskUserQuestion, plan approval and permission prompts, plus suggested follow-up tasks.
 - **Usage**: alerts at 80% (orange), 90% (red), 99% and 100% of the 5-hour and weekly limits, and when each limit resets (the phone schedules these itself, so they arrive even if the PC is off).
 - **End-to-end encrypted**: AES-256-GCM on the PC, relayed through a secret ntfy topic, decrypted only on the phone.
+- **Update check**: both the PC window and the phone app check the latest GitHub release once a day and can download and install it.
 - **DeckNow plugin**: also available in DeckNow → Settings → Labs → *Claude Code alerts (ClaNotiNow)*.
 
 Install: download `ClaNotiNow.exe` and the APK from [Releases](https://github.com/kgy9948/ClaNotiNow/releases/latest), click **Install hooks** on the PC, scan the QR with the phone app, then **Send test notification**.
