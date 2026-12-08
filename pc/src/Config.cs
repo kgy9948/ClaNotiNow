@@ -1,4 +1,5 @@
 // 설정 (%APPDATA%\ClaNotiNow\config.json) · 기록 (%LOCALAPPDATA%\ClaNotiNow\log.txt)
+//   포터블: 실행 파일 옆에 config.json 이 있으면 설정 · 기록을 모두 그 폴더에 둔다 (ReNow 와 같은 규칙)
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,14 +14,24 @@ public sealed class Config
     public string Key { get; set; }
     public string PcName { get; set; } = Environment.MachineName;
     public Rules Rules { get; set; } = new();
+    /// <summary>실행 방식: installed · portable · decknow (null = 아직 고르지 않음)</summary>
+    public string Mode { get; set; }
+    /// <summary>창 테마: system · light · dark</summary>
+    public string Theme { get; set; } = "system";
 
     [JsonIgnore] public bool Paired => !string.IsNullOrEmpty(Topic) && !string.IsNullOrEmpty(Key);
     [JsonIgnore] public byte[] KeyBytes => Relay.FromB64Url(Key);
 
-    /// <summary>CLANOTINOW_HOME 을 주면 설정 · 상태를 모두 그 폴더에 둔다 (포터블 · 시험용)</summary>
-    static string Home => Environment.GetEnvironmentVariable("CLANOTINOW_HOME") is { Length: > 0 } h ? h : null;
-    public static string Dir => Home ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClaNotiNow");
-    public static string StateDir => Home ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaNotiNow");
+    /// <summary>실행 파일이 있는 폴더</summary>
+    public static string ExeDir => Path.GetDirectoryName(Environment.ProcessPath ?? Application.ExecutablePath)!;
+    /// <summary>실행 파일 옆에 config.json 이 있으면 포터블</summary>
+    public static bool IsPortable => Environment.GetEnvironmentVariable("CLANOTINOW_HOME") is not { Length: > 0 } && File.Exists(Path.Combine(ExeDir, "config.json"));
+    /// <summary>CLANOTINOW_HOME(시험용) 또는 포터블 폴더면 설정 · 상태를 모두 그 폴더에 둔다</summary>
+    static string Home => Environment.GetEnvironmentVariable("CLANOTINOW_HOME") is { Length: > 0 } h ? h : IsPortable ? ExeDir : null;
+    public static string AppDataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClaNotiNow");
+    public static string LocalStateDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaNotiNow");
+    public static string Dir => Home ?? AppDataDir;
+    public static string StateDir => Home ?? LocalStateDir;
     static string FilePath => Path.Combine(Dir, "config.json");
     static readonly JsonSerializerOptions Opt = new() { WriteIndented = true };
 
@@ -34,12 +45,15 @@ public sealed class Config
         return c;
     }
 
-    public void Save()
+    public void Save() => SaveTo(Dir);
+
+    /// <summary>지정한 폴더의 config.json 으로 저장 (실행 방식을 바꿀 때: 키를 그대로 옮겨 폰을 다시 페어링하지 않게)</summary>
+    public void SaveTo(string dir)
     {
-        Directory.CreateDirectory(Dir);
-        string tmp = FilePath + ".tmp";
+        Directory.CreateDirectory(dir);
+        string path = Path.Combine(dir, "config.json"), tmp = path + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(this, Opt));
-        File.Move(tmp, FilePath, true);
+        File.Move(tmp, path, true);
     }
 
     /// <summary>새 비밀 토픽 + 새 암호 키. 기존 폰은 다시 페어링해야 한다</summary>

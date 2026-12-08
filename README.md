@@ -13,7 +13,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
-![Version](https://img.shields.io/badge/version-1.0.0-orange)
+![Version](https://img.shields.io/badge/version-1.1.0-orange)
 
 **[🌐 웹사이트](https://kgy9948.github.io/ClaNotiNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/ClaNotiNow/releases/latest)**
 
@@ -46,6 +46,8 @@ PC 에는 **ClaNotiNow.exe**, 폰에는 **ClaNotiNow 앱**을 설치하고 QR �
 | 🔄🎉 **초기화 알림** | **5시간 한도 초기화**, **주간 한도 완전 초기화** 시각에 폰이 직접 알림 (PC 가 꺼져 있어도) |
 | 🔒 **종단간 암호화** | 알림은 PC 에서 AES-256-GCM 으로 암호화되어 중계 서버를 거쳐 폰에서만 풀립니다 |
 | ⬆️ **업데이트 확인** | PC 창과 폰 앱이 하루 한 번 GitHub 최신 릴리스를 확인하고, 새 버전이면 **받아서 설치**까지 한 번에 |
+| 🧳 **실행 방식 선택** | **설치형**(시작 메뉴 · '설정 › 앱'에서 제거) · **포터블**(exe 폴더에 설정) · **DeckNow 플러그인** 중에서 고르고, 언제든 바꿀 수 있음 (폰은 다시 연결하지 않아도 됨) |
+| 🌗 **다크 · 라이트 테마** | PC 창과 폰 앱 모두 시스템 테마 따라가기 또는 다크 · 라이트 고정 |
 | 🪶 **가벼움** | PC 쪽은 상주 프로그램 없음 (Claude Code 가 부를 때만 0.5초 실행). 폰은 연결 하나만 유지 |
 
 <table><tr>
@@ -74,14 +76,18 @@ Claude Code ── 후크(Stop · UserPromptSubmit · Notification · SessionEnd
 
 ## 📥 설치
 
-1. [릴리스](https://github.com/kgy9948/ClaNotiNow/releases/latest)에서 `ClaNotiNow.exe`(PC)와 `ClaNotiNow-1.0.0.apk`(폰)를 받습니다.
+1. [릴리스](https://github.com/kgy9948/ClaNotiNow/releases/latest)에서 `ClaNotiNow.exe`(PC)와 `ClaNotiNow-<버전>.apk`(폰)를 받습니다.
 2. 폰에 APK 를 설치하고 엽니다. 알림 권한을 허용합니다.
-3. PC 에서 `ClaNotiNow.exe` 를 열고 **후크 설치**를 누릅니다. `%LOCALAPPDATA%\Programs\ClaNotiNow` 로 복사되고 `~/.claude/settings.json` 에 후크가 더해집니다 (기존 설정은 그대로, 바꾸기 전 백업).
+3. PC 에서 `ClaNotiNow.exe` 를 열면 **실행 방식**을 고릅니다. 고른 방식대로 `~/.claude/settings.json` 에 후크가 더해집니다 (기존 설정은 그대로, 바꾸기 전 백업).
+   - **설치형 (권장)**: `%LOCALAPPDATA%\Programs\ClaNotiNow` 로 복사, 시작 메뉴 바로가기, '설정 › 앱'에서 제거.
+   - **포터블**: exe 가 있는 폴더에 `config.json` · 기록을 둡니다 (exe 옆에 `config.json` 이 있으면 포터블). exe 를 옮기면 **후크 설치**를 다시 누르세요.
+   - **DeckNow 플러그인**: 이 PC 의 DeckNow 가 알림을 보냅니다 (아래 참고).
+   - 나중에 창의 **실행 방식 바꾸기**로 바꿀 수 있고, 폰 연결은 그대로 유지됩니다.
 4. 폰 앱에서 **QR 찍기**로 PC 창의 QR 을 찍습니다 (또는 PC 의 '코드 복사' → 폰의 '코드 붙여넣기').
 5. PC 창의 **테스트 알림 보내기**로 확인. 새로 시작하는 Claude Code 세션부터 알림이 옵니다.
 
 > 알림이 늦게 오면 폰 앱 설정의 **배터리 최적화 제외**를 눌러 주세요.
-> 지우려면 PC 창의 **후크 제거** → 폴더 삭제, 폰 앱 삭제.
+> 지우려면 설치형은 '설정 › 앱 › ClaNotiNow › 제거', 포터블은 PC 창의 **후크 제거** 후 폴더 삭제. 폰 앱은 폰에서 삭제.
 
 ## 🎛️ DeckNow 플러그인
 
@@ -115,6 +121,7 @@ cd android; .\gradlew.bat assembleRelease
 |---|---|
 | `pc/src/Core.cs` | 후크 입력 · transcript 요약 · 세션 추적 · 사용량 판단 (DeckNow 플러그인과 같은 파일) |
 | `pc/src/Relay.cs` | 압축 · AES-256-GCM · 중계 서버 전송 |
+| `pc/src/RunMode.cs` | 실행 방식 (설치형 · 포터블 · DeckNow 플러그인) 전환 · 제거 |
 | `pc/src/Updater.cs` | GitHub 최신 릴리스 확인 · 새 실행 파일 받기 (교체는 `apply-update`) |
 | `pc/src/HookSetup.cs` | `~/.claude/settings.json` 후크 · statusline 설치/제거 (백업) |
 | `android/` | 폰 앱 (Compose, 연결 유지 서비스, 초기화 알람) |
@@ -130,6 +137,8 @@ cd android; .\gradlew.bat assembleRelease
 - **Questions right away**: AskUserQuestion, plan approval and permission prompts, plus suggested follow-up tasks.
 - **Usage**: alerts at 80% (orange), 90% (red), 99% and 100% of the 5-hour and weekly limits, and when each limit resets (the phone schedules these itself, so they arrive even if the PC is off).
 - **End-to-end encrypted**: AES-256-GCM on the PC, relayed through a secret ntfy topic, decrypted only on the phone.
+- **Install, portable or DeckNow plugin**: pick how the PC side runs and switch any time without re-pairing the phone.
+- **Dark and light themes**: follow the system theme or pin dark or light, on the PC and the phone.
 - **Update check**: both the PC window and the phone app check the latest GitHub release once a day and can download and install it.
 - **DeckNow plugin**: also available in DeckNow → Settings → Labs → *Claude Code alerts (ClaNotiNow)*.
 

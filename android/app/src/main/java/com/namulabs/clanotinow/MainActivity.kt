@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -70,8 +71,16 @@ class MainActivity : ComponentActivity() {
         ResetAlarm.schedule(this)
         UpdateCheck.init(this); UpdateCheck.cleanup(this)
         setContent {
-            val dark = isSystemInDarkTheme()
-            val scheme = if (dark) darkColorScheme(primary = Color(0xFF6FD69B), secondary = Coral, background = Color(0xFF0F1512), surface = Color(0xFF0F1512), surfaceVariant = Color(0xFF1C2621))
+            val sys = isSystemInDarkTheme()
+            val dark = when (Store.theme) { "dark" -> true; "light" -> false; else -> sys }
+            // 상태 표시줄 · 내비게이션 바 아이콘도 앱 테마에 맞춘다 (시스템과 다르게 고른 경우)
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(0xE6FFFFFF.toInt(), 0x801B1B1B.toInt()) { dark })
+                onDispose {}
+            }
+            val scheme = if (dark) darkColorScheme(primary = Color(0xFF6FD69B), onPrimary = Color(0xFF0B3D22), secondary = Coral, background = Color(0xFF0F1512), surface = Color(0xFF0F1512), surfaceVariant = Color(0xFF1C2621))
                          else lightColorScheme(primary = Green, secondary = Coral, background = Color(0xFFF6FAF7), surface = Color(0xFFF6FAF7), surfaceVariant = Color(0xFFE6F0E9))
             MaterialTheme(colorScheme = scheme) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Screen() } }
         }
@@ -201,6 +210,17 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
                 OutlinedButton(onClick = {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
                 }) { Text("배터리 최적화 제외") }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("화면 테마", fontWeight = FontWeight.Bold)
+            Toggle("시스템 테마 따라가기", Store.theme == "system") { on ->
+                Store.saveTheme(if (on) "system" else if ((ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES) "dark" else "light")
+            }
+            if (Store.theme != "system") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((key, label) in listOf("dark" to "다크", "light" to "라이트")) {
+                    FilterChip(selected = Store.theme == key, onClick = { Store.saveTheme(key) }, label = { Text(label) },
+                        leadingIcon = if (Store.theme == key) ({ Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }) else null)
+                }
             }
             Spacer(Modifier.height(6.dp))
             Text("업데이트", fontWeight = FontWeight.Bold)

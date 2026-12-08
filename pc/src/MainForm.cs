@@ -22,7 +22,17 @@ public sealed class MainForm : Form
     readonly Button _updCheck = Btn("업데이트 확인", null);
     readonly Button _updGet = Btn("받아서 설치", null, primary: true);
     Updater.Release _rel;
-    static readonly Color Accent = Color.FromArgb(0x2E, 0x8B, 0x57);
+    readonly Label _modeLabel = new() { AutoSize = true, MaximumSize = new Size(500, 0), Font = new Font("Malgun Gothic", 9.5f, FontStyle.Bold) };
+    readonly Label _deckNote = new() { AutoSize = true, MaximumSize = new Size(500, 0), ForeColor = SystemColors.GrayText, Visible = false,
+        Text = "DeckNow 플러그인으로 쓰는 중이라 아래 규칙 · 테스트는 DeckNow 앱 › 설정 › 실험실 › Claude Code 알림에서 고릅니다." };
+    readonly CheckBox _themeSys = new() { Text = "시스템 테마 따라가기", AutoSize = true, Margin = new Padding(3, 6, 10, 3) };
+    readonly RadioButton _themeDark = new() { Text = "다크", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+    readonly RadioButton _themeLight = new() { Text = "라이트", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+    readonly Button _test;
+    /// <summary>테마를 바꿔서 창을 다시 열어야 함 (Program.Main 이 새 테마로 다시 연다)</summary>
+    public bool RestartRequested { get; private set; }
+    static Color Accent => Application.IsDarkModeEnabled ? Color.FromArgb(0x5C, 0xC9, 0x8B) : Color.FromArgb(0x2E, 0x8B, 0x57);
+    static Color Bad => Application.IsDarkModeEnabled ? Color.FromArgb(0xFF, 0x80, 0x80) : Color.Firebrick;
 
     public MainForm()
     {
@@ -79,14 +89,19 @@ public sealed class MainForm : Form
         // ── 오른쪽: 후크 · 규칙 · 테스트
         var right = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
         right.Controls.Add(Title("2. Claude Code 에 연결"));
+        var modeRow = new FlowLayoutPanel { AutoSize = true };
+        modeRow.Controls.Add(_modeLabel);
+        modeRow.Controls.Add(Btn("실행 방식 바꾸기", async (_, _) => await ChooseMode(false)));
+        right.Controls.Add(modeRow);
         right.Controls.Add(_hookState);
         var hookBtns = new FlowLayoutPanel { AutoSize = true };
-        hookBtns.Controls.Add(Btn("후크 설치", (_, _) => InstallHook(), primary: true));
+        hookBtns.Controls.Add(Btn("후크 설치", async (_, _) => await InstallHook(), primary: true));
         hookBtns.Controls.Add(Btn("후크 제거", (_, _) => RemoveHook()));
         hookBtns.Controls.Add(Btn("settings.json 열기", (_, _) => { if (File.Exists(HookSetup.SettingsPath)) Process.Start("explorer.exe", $"/select,\"{HookSetup.SettingsPath}\""); }));
         right.Controls.Add(hookBtns);
 
         right.Controls.Add(Title("3. 언제 알릴까요"));
+        right.Controls.Add(_deckNote);
         right.Controls.Add(_all); right.Controls.Add(_each);
         right.Controls.Add(new Label { Text = "질문이 있거나 답을 기다리면 다른 세션이 돌고 있어도 바로 알립니다.", AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(20, 0, 3, 4) });
         var minRow = new FlowLayoutPanel { AutoSize = true };
@@ -98,7 +113,11 @@ public sealed class MainForm : Form
         srvRow.Controls.Add(new Label { Text = "중계 서버", AutoSize = true, Margin = new Padding(3, 6, 3, 3) });
         srvRow.Controls.Add(_server);
         right.Controls.Add(srvRow);
-        right.Controls.Add(Btn("테스트 알림 보내기", async (s, _) =>
+        var themeRow = new FlowLayoutPanel { AutoSize = true };
+        themeRow.Controls.Add(new Label { Text = "창 테마", AutoSize = true, Margin = new Padding(3, 6, 10, 3) });
+        themeRow.Controls.Add(_themeSys); themeRow.Controls.Add(_themeDark); themeRow.Controls.Add(_themeLight);
+        right.Controls.Add(themeRow);
+        right.Controls.Add(_test = Btn("테스트 알림 보내기", async (s, _) =>
         {
             var b = (Button)s; b.Enabled = false;
             try { string r = await Relay.SendAsync(Program.TestAlert(), _cfg); Log.Write("test  " + r); Toast(r == "보냄" ? "테스트 알림을 보냈습니다." : r); }
@@ -117,6 +136,13 @@ public sealed class MainForm : Form
         _all.Checked = r.Mode != "each"; _each.Checked = r.Mode == "each";
         _perm.Checked = r.PermissionAlerts; _content.Checked = r.IncludeContent; _min.Value = Math.Clamp(r.MinSeconds, 0, 3600);
         _server.Text = _cfg.Server;
+        _themeSys.Checked = _cfg.Theme is not ("dark" or "light");
+        _themeDark.Checked = _cfg.Theme == "dark" || (_themeSys.Checked && Application.SystemColorMode == SystemColorMode.Dark);
+        _themeLight.Checked = !_themeDark.Checked;
+        _themeDark.Enabled = _themeLight.Enabled = !_themeSys.Checked;
+        _themeSys.CheckedChanged += (_, _) => { _themeDark.Enabled = _themeLight.Enabled = !_themeSys.Checked; SetTheme(); };
+        _themeDark.CheckedChanged += (_, _) => { if (_themeDark.Checked) SetTheme(); };
+        _themeLight.CheckedChanged += (_, _) => { if (_themeLight.Checked) SetTheme(); };
         _all.CheckedChanged += (_, _) => SaveRules();
         _perm.CheckedChanged += (_, _) => SaveRules();
         _content.CheckedChanged += (_, _) => SaveRules();
@@ -134,8 +160,67 @@ public sealed class MainForm : Form
         var timer = new System.Windows.Forms.Timer { Interval = 3000 };
         timer.Tick += (_, _) => RefreshLog();
         timer.Start();
-        Shown += async (_, _) => { if (Updater.Due()) await CheckUpdate(false); };
+        Shown += async (_, _) =>
+        {
+            if (RunMode.Current(_cfg) == null) await ChooseMode(true);
+            if (Updater.Due()) await CheckUpdate(false);
+        };
     }
+
+    void SetTheme()
+    {
+        string t = _themeSys.Checked ? "system" : _themeDark.Checked ? "dark" : "light";
+        if (t == _cfg.Theme) return;
+        _cfg.Theme = t; _cfg.Save();
+        RestartRequested = true;
+        BeginInvoke(Close);   // Program.Main 이 새 테마로 창을 다시 연다
+    }
+
+    async Task ChooseMode(bool firstRun)
+    {
+        using var f = new ModeForm(RunMode.Current(_cfg) ?? RunMode.Installed, firstRun);
+        if (f.ShowDialog(this) != DialogResult.OK || f.Choice == null) return;
+        await ApplyMode(f.Choice);
+    }
+
+    async Task ApplyMode(string m)
+    {
+        try
+        {
+            string backup;
+            if (m == RunMode.DeckNow)
+            {
+                string st = await RunMode.ProbeDeckNow();
+                if (st != "ok")
+                {
+                    Toast(st == "off"
+                        ? "이 PC 에서 DeckNow 가 켜져 있지 않습니다. DeckNow 를 켜고 다시 고르세요."
+                        : "이 PC 의 DeckNow 에는 아직 ClaNotiNow 플러그인이 없습니다. DeckNow 를 최신 버전으로 업데이트한 뒤 다시 고르세요.");
+                    return;
+                }
+                backup = RunMode.ToDeckNow(_cfg);
+                Toast("DeckNow 플러그인으로 바꿨습니다. DeckNow 앱 › 설정 › 실험실 › 'Claude Code 알림'을 켜 두세요. 새로 시작하는 Claude Code 세션부터 적용됩니다." + Backup(backup));
+            }
+            else if (m == RunMode.Portable)
+            {
+                backup = RunMode.ToPortable(_cfg);
+                Toast($"포터블로 바꿨습니다. 설정은 {Config.ExeDir} 에 있습니다. 새로 시작하는 Claude Code 세션부터 적용됩니다." + StatusNote() + Backup(backup));
+            }
+            else
+            {
+                bool elsewhere = !string.Equals(Path.GetFullPath(Environment.ProcessPath ?? Application.ExecutablePath), Program.InstallPath, StringComparison.OrdinalIgnoreCase);
+                backup = RunMode.ToInstalled(_cfg);
+                Toast("설치했습니다. 시작 메뉴에 ClaNotiNow 가 생겼고, 새로 시작하는 Claude Code 세션부터 알림이 옵니다." + StatusNote() + Backup(backup)
+                    + (elsewhere ? "\n\n설치된 ClaNotiNow 로 창을 다시 엽니다. 지금 이 exe 는 지워도 됩니다." : ""));
+                if (elsewhere) { System.Diagnostics.Process.Start(new ProcessStartInfo(Program.InstallPath) { UseShellExecute = false }); Close(); return; }
+            }
+        }
+        catch (Exception ex) { Toast("바꾸지 못했습니다: " + ex.Message); }
+        RefreshHook(); RefreshLog();
+    }
+
+    static string Backup(string b) => b != null ? $"\n\n이전 설정 백업: {b}" : "";
+    static string StatusNote() => HookSetup.StatusLineInstalled ? "" : "\n\n이미 다른 statusLine 이 있어서 사용량 알림용 statusLine 은 설치하지 않았습니다.";
 
     async Task CheckUpdate(bool manual)
     {
@@ -200,40 +285,33 @@ public sealed class MainForm : Form
 
     void RefreshHook()
     {
-        int n = HookSetup.Installed(Program.Marker);
-        string cmd = HookSetup.InstalledCommand(Program.Marker);
-        bool stale = cmd != null && !cmd.Contains(Program.InstallPath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
-        _hookState.ForeColor = n == HookSetup.Events.Length && !stale ? Accent : Color.Firebrick;
+        string mode = RunMode.Current(_cfg);
+        bool deck = mode == RunMode.DeckNow;
+        _modeLabel.Text = "실행 방식: " + RunMode.Label(mode) + (mode == RunMode.Portable ? $" ({Config.ExeDir})" : "");
+        _deckNote.Visible = deck;
+        foreach (Control c in new Control[] { _all, _each, _perm, _content, _min, _server, _test }) c.Enabled = !deck;
+
+        string marker = deck ? RunMode.DeckMarker : Program.Marker;
+        int n = HookSetup.Installed(marker);
+        string cmd = HookSetup.InstalledCommand(marker);
+        bool stale = !deck && mode != null && cmd != null && !cmd.Contains(RunMode.HookExe(mode).Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
+        _hookState.ForeColor = n == HookSetup.Events.Length && !stale ? Accent : Bad;
         _hookState.Text = n == 0 ? "아직 연결하지 않았습니다. '후크 설치'를 누르세요. (다음에 여는 Claude Code 세션부터 적용)"
             : stale ? "후크가 다른 위치의 ClaNotiNow 를 가리킵니다. '후크 설치'를 다시 누르세요."
             : n < HookSetup.Events.Length ? $"후크 일부만 있습니다 ({n}/{HookSetup.Events.Length}). '후크 설치'를 다시 누르세요."
-            : "연결됨: 작업 끝 · 질문 · 권한 확인 후크"
-              + (HookSetup.StatusLine(Program.Marker) switch { "ours" => " + 사용량(statusLine)", "other" => " (다른 statusLine 이 있어 사용량 알림은 꺼짐)", _ => " (사용량용 statusLine 없음)" });
+            : (deck ? "연결됨: DeckNow 로 작업 끝 · 질문 · 권한 확인" : "연결됨: 작업 끝 · 질문 · 권한 확인 후크")
+              + (HookSetup.StatusLine(marker) switch { "ours" => " + 사용량(statusLine)", "other" => " (다른 statusLine 이 있어 사용량 알림은 꺼짐)", _ => " (사용량용 statusLine 없음)" });
+        if (deck) return;
         var u = UsageWatch.Last(Config.StateDir);
         _hookState.Text += "\n마지막 사용량: " + (u == null ? "아직 받은 적 없음 (Claude Code 가 statusline 을 실행하면 기록됩니다)"
             : $"{UsageWatch.Line(u)} · {DateTimeOffset.FromUnixTimeSeconds(u.At).ToLocalTime():M/d HH:mm} 기록");
     }
 
-    void InstallHook()
+    /// <summary>'후크 설치': 지금 실행 방식대로 후크를 다시 건다 (방식을 아직 안 골랐으면 고르게 함)</summary>
+    async Task InstallHook()
     {
-        try
-        {
-            // 후크가 늘 같은 경로를 가리키도록 설치 위치로 복사 (지금 실행 중인 파일이 그곳이면 그대로)
-            string target = Program.InstallPath;
-            if (!string.Equals(Path.GetFullPath(Application.ExecutablePath), target, StringComparison.OrdinalIgnoreCase))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(Application.ExecutablePath, target, true);
-            }
-            string exe = $"\"{target.Replace('\\', '/')}\"";
-            string backup = HookSetup.Install(exe + " hook", Program.Marker, exe + " statusline");
-            Log.Write("후크 설치 · " + HookSetup.SettingsPath + (backup != null ? " (백업 " + Path.GetFileName(backup) + ")" : ""));
-            Toast("설치했습니다. 새로 시작하는 Claude Code 세션부터 알림이 옵니다."
-                + (HookSetup.StatusLineInstalled ? "" : "\n\n이미 다른 statusLine 이 있어서 사용량 알림용 statusLine 은 설치하지 않았습니다.")
-                + (backup != null ? $"\n\n이전 설정 백업: {backup}" : ""));
-        }
-        catch (Exception ex) { Toast("설치하지 못했습니다: " + ex.Message); }
-        RefreshHook(); RefreshLog();
+        string m = RunMode.Current(_cfg);
+        if (m == null) await ChooseMode(true); else await ApplyMode(m);
     }
 
     void RemoveHook()

@@ -2,6 +2,8 @@
 //   ClaNotiNow.exe            설정 창 (페어링 QR · 후크 설치 · 알림 규칙 · 테스트)
 //   ClaNotiNow.exe hook       Claude Code 후크 (stdin 으로 이벤트 JSON) → 필요하면 폰으로 보냄. 늘 0 으로 끝남
 //   ClaNotiNow.exe test       테스트 알림 한 건 보내기
+//   ClaNotiNow.exe mode installed|portable|decknow   실행 방식 바꾸기 (창 없이)
+//   ClaNotiNow.exe uninstall  설치형 제거 ('설정 › 앱'의 제거 버튼이 부름)
 //   ClaNotiNow.exe decode <메시지>   (개발용) 암호문을 풀어 JSON 으로 출력
 using System.Reflection;
 using System.Text;
@@ -27,6 +29,8 @@ public static class Program
             case "statusline": return StatusLine();
             case "test": return Test();
             case "apply-update": return ApplyUpdate(args);
+            case "mode": return SetMode(args.Length > 1 ? args[1].ToLowerInvariant() : "");
+            case "uninstall": return Uninstall(args.Contains("--quiet"));
             case "decode": return Decode(args.Length > 1 ? args[1] : Console.In.ReadToEnd());
             case "send":      // (개발용) stdin 의 알림 JSON 을 그대로 보냄 (데모 · 시험)
             {
@@ -38,6 +42,7 @@ public static class Program
             case "shot":      // (개발용) 설정 창을 화면 밖에서 그려 PNG 로 저장
             {
                 ApplicationConfiguration.Initialize();
+                ApplyTheme(Config.Load().Theme);
                 using var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-4000, -4000), ShowInTaskbar = false };
                 f.Show(); Application.DoEvents(); Thread.Sleep(300); Application.DoEvents();
                 using var bmp = new System.Drawing.Bitmap(f.Width, f.Height);
@@ -55,7 +60,54 @@ public static class Program
             }
         }
         ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+        while (true)
+        {
+            ApplyTheme(Config.Load().Theme);
+            var form = new MainForm();
+            Application.Run(form);
+            if (!form.RestartRequested) break;   // 테마를 바꾸면 새 테마로 창을 다시 연다
+        }
+        return 0;
+    }
+
+    /// <summary>창 테마: system(Windows 설정 따라가기) · dark · light</summary>
+    static void ApplyTheme(string theme) => Application.SetColorMode(theme switch
+    {
+        "dark" => SystemColorMode.Dark, "light" => SystemColorMode.Classic, _ => SystemColorMode.System,
+    });
+
+    static int SetMode(string m)
+    {
+        var c = Config.Load();
+        try
+        {
+            switch (m)
+            {
+                case RunMode.Installed: RunMode.ToInstalled(c); break;
+                case RunMode.Portable: RunMode.ToPortable(c); break;
+                case RunMode.DeckNow:
+                    if (RunMode.ProbeDeckNow().GetAwaiter().GetResult() != "ok") { Console.Error.WriteLine("DeckNow 가 꺼져 있거나 플러그인이 없는 버전입니다"); return 2; }
+                    RunMode.ToDeckNow(c); break;
+                default: Console.Error.WriteLine("mode installed|portable|decknow"); return 1;
+            }
+            Console.WriteLine("실행 방식: " + RunMode.Label(m) + " · 후크 " + HookSetup.Installed(m == RunMode.DeckNow ? RunMode.DeckMarker : Marker) + "/" + HookSetup.Events.Length
+                + " · statusLine " + HookSetup.StatusLine(m == RunMode.DeckNow ? RunMode.DeckMarker : Marker));
+            return 0;
+        }
+        catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+    }
+
+    static int Uninstall(bool quiet)
+    {
+        if (!quiet)
+        {
+            ApplicationConfiguration.Initialize();
+            if (MessageBox.Show("ClaNotiNow 를 제거할까요?\n\nClaude Code 후크와 설정 · 기록을 지웁니다. 폰 앱은 폰에서 따로 지워 주세요.", "ClaNotiNow 제거",
+                    MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return 1;
+        }
+        try { RunMode.Uninstall(); }
+        catch (Exception ex) { if (!quiet) MessageBox.Show("제거하지 못했습니다: " + ex.Message, "ClaNotiNow"); return 1; }
+        if (!quiet) MessageBox.Show("제거했습니다.", "ClaNotiNow");
         return 0;
     }
 

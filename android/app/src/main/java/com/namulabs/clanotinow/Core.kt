@@ -95,6 +95,8 @@ object Store {
     var pcName by mutableStateOf(""); private set
     var resetFive by mutableStateOf(true)
     var resetWeek by mutableStateOf(true)
+    /** 화면 테마: system(폰 설정 따라가기) · dark · light */
+    var theme by mutableStateOf("system")
     var usage by mutableStateOf<JSONObject?>(null); private set
     val history = mutableStateListOf<Alert>()
     /** 연결 상태 (서비스가 바꿈) */
@@ -112,10 +114,13 @@ object Store {
         p = ctx.getSharedPreferences("clanotinow", Context.MODE_PRIVATE)
         server = p.getString("server", "") ?: ""; topic = p.getString("topic", "") ?: ""; pcName = p.getString("pc", "") ?: ""
         resetFive = p.getBoolean("resetFive", true); resetWeek = p.getBoolean("resetWeek", true)
+        theme = p.getString("theme", "system") ?: "system"
         usage = p.getString("usage", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         history.clear()
         runCatching { JSONArray(p.getString("history", "[]")).let { a -> for (i in 0 until a.length()) history.add(Alert(a.getJSONObject(i))) } }
     }
+
+    fun saveTheme(t: String) { theme = t; p.edit().putString("theme", t).apply() }
 
     fun saveToggles() { p.edit().putBoolean("resetFive", resetFive).putBoolean("resetWeek", resetWeek).apply() }
 
