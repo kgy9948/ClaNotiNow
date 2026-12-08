@@ -115,7 +115,7 @@ cd android; .\gradlew.bat assembleRelease
 ```
 
 서명 키(`android/signing/keystore.properties` + `release.jks`)가 없으면 debug 키로 서명합니다.
-아이콘: `python branding/make_icon.py` (Pillow).
+아이콘: NAMU.LABS 통합 아이콘 생성기 [`kgy9948.github.io/branding/namu_icons.py`](https://github.com/kgy9948/kgy9948.github.io/tree/main/branding).
 
 | 폴더 | 내용 |
 |---|---|
