@@ -193,9 +193,52 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
 .kmc p{margin:6px 0 0;font-size:13px;line-height:1.45}
 /*/KIT:CSS*/
 </style>
+<!--INTRO:HEAD--><script>/* intro: once per visit to this site; ?intro plays it again, a #section link skips it */(()=>{const d=document.documentElement,q=new URLSearchParams(location.search);let s=false;try{s=sessionStorage.getItem('kgyIntro.ClaNotiNow')==='1'}catch(e){}if(q.has('intro'))s=false;else if(location.hash)s=true;d.classList.add(s?'kin-seen':'kin-on');})();</script><style>
+/* ── intro: plays before the page on each visit to this site ── */
+html.kin-on,html.kin-on body{overflow:hidden}
+html.kin-seen #kin{display:none}
+#kin{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:var(--kin-bg);color:var(--kin-tx);-webkit-tap-highlight-color:transparent}
+#kin.out{animation:kinOut .7s cubic-bezier(.7,0,.2,1) forwards;pointer-events:none}
+@keyframes kinOut{to{opacity:0;transform:scale(1.04);filter:blur(6px)}}
+#kin .kin-stage{position:relative;z-index:1;text-align:center;padding:0 16px;width:100%}
+#kin .kin-sub{margin-top:12px;color:var(--kin-tx2);font-size:clamp(13px,2vw,16px);line-height:1.5;animation:kinUp .6s 2.4s both}
+#kin .kin-bar{width:min(300px,64vw);height:3px;margin:24px auto 0;border-radius:3px;background:var(--kin-line);overflow:hidden}
+#kin .kin-bar i{display:block;height:100%;background:var(--kin-c);transform-origin:left;animation:kinBar var(--kin-ms,3300ms) linear both}
+#kin .kin-sk{position:absolute;right:20px;bottom:20px;z-index:2;cursor:pointer;font:500 13px/1 var(--kin-font,inherit);padding:9px 14px;border-radius:99px;border:1px solid var(--kin-line);background:transparent;color:var(--kin-tx2)}
+#kin .kin-sk:hover{color:var(--kin-tx)}
+@keyframes kinBar{from{transform:scaleX(0)}}
+@keyframes kinUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes kinFade{from{opacity:0}}
+@keyframes kinPop{from{opacity:0;transform:scale(.92)}}
+@keyframes kinFlash{0%{opacity:0}15%{opacity:.8}100%{opacity:0}}
+
+/* ClaNotiNow intro: Claude Code finishes, the phone buzzes, the alerts drop in */
+#kin{--kin-bg:radial-gradient(900px 560px at 50% 34%,var(--glow),transparent 70%),var(--bg);--kin-tx:var(--tx);--kin-tx2:var(--tx2);--kin-line:var(--line2);--kin-c:var(--g);--kin-font:var(--mono)}
+#kin .cn-ph{width:min(330px,84vw);margin:0 auto;padding:12px 12px 14px;border-radius:30px;background:var(--card);border:1px solid var(--line2);box-shadow:0 30px 70px -30px var(--shadow);text-align:left;animation:kinPop .5s cubic-bezier(.2,.8,.2,1) both,cnBuzz .45s 1.2s}
+@keyframes cnBuzz{20%{transform:translateX(-4px) rotate(-1.2deg)}40%{transform:translateX(4px) rotate(1.2deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+#kin .cn-top{display:flex;justify-content:space-between;padding:2px 10px 10px;font:700 12px var(--mono);color:var(--tx2)}
+#kin .cn-run{position:relative;height:36px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font:600 12.5px var(--mono);color:var(--tx2);overflow:hidden}
+#kin .cn-run>span{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap}
+#kin .cn-run .a{animation:cnOut .3s 1s forwards}
+#kin .cn-run .a i{width:7px;height:7px;border-radius:50%;background:var(--amb);animation:cnBlink .6s ease-in-out infinite alternate}
+#kin .cn-run .b{color:var(--g);animation:kinUp .35s 1.05s both}
+@keyframes cnOut{to{opacity:0;transform:translateY(-12px)}}
+@keyframes cnBlink{to{opacity:.25}}
+#kin .cn-n{display:flex;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;border-radius:15px;background:var(--bg2);border:1px solid var(--line);animation:cnDrop .5s calc(1.25s + var(--i) * .27s) cubic-bezier(.2,.9,.3,1.25) both}
+#kin .cn-n img{width:30px;height:30px;border-radius:8px;flex:none}
+#kin .cn-n div{min-width:0}
+#kin .cn-n b{display:block;font-size:13.5px;color:var(--tx)}
+#kin .cn-n b em{font-style:normal;color:var(--c)}
+#kin .cn-n small{display:block;font-size:12px;line-height:1.4;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes cnDrop{from{opacity:0;transform:translateY(-20px) scale(.95)}}
+#kin .cn-word{display:flex;align-items:center;justify-content:center;gap:.2em;margin-top:clamp(18px,3.5vh,30px);font:800 clamp(36px,8.5vw,62px)/1 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:-.045em;animation:cnWord .6s 2.25s cubic-bezier(.2,.8,.2,1) both}
+#kin .cn-word img{width:.9em;height:.9em}
+@keyframes cnWord{from{opacity:0;filter:blur(8px);letter-spacing:.08em}}
+</style><!--/INTRO:HEAD-->
 </head>
 <body data-app="ClaNotiNow">
-<!--KIT:BAR--><div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><b>NAMU.LABS</b></a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/"><i style="background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small></a><a href="https://kgy9948.github.io/DeckNow/"><i style="background:#8b7bff"></i>DeckNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small></a><a href="https://kgy9948.github.io/IRONSIGHT/"><i style="background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small></a><a href="https://kgy9948.github.io/ClaNotiNow/" class=cur aria-current=page><i style="background:#3cb371"></i>ClaNotiNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a class="ghl" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div><!--/KIT:BAR-->
+<!--INTRO:HTML--><div id="kin" data-ms="3600" style="--kin-ms:3600ms" aria-hidden="true"><div class="kin-stage"><div class="cn-ph"><div class="cn-top"><span>9:41</span><span>ClaNotiNow</span></div><div class="cn-run"><span class="a"><i></i>claude ▸ <span lang="ko">작업 중…</span><span lang="en">working…</span></span><span class="b">✓ claude ▸ <span lang="ko">모든 작업 완료</span><span lang="en">all done</span></span></div><div class="cn-n" style="--i:0;--c:var(--g)"><img src="images/icon.png" alt=""><div><b><em>✓</em> <span lang="ko">작업 완료</span><span lang="en">Done</span></b><small><span lang="ko">세션 2개 · 블로그 다크 모드 적용</span><span lang="en">2 sessions · blog dark mode shipped</span></small></div></div><div class="cn-n" style="--i:1;--c:var(--co)"><img src="images/icon.png" alt=""><div><b><em>?</em> <span lang="ko">답이 필요해요</span><span lang="en">Needs an answer</span></b><small><span lang="ko">기본 테마를 라이트로 할까요?</span><span lang="en">Make light the default theme?</span></small></div></div><div class="cn-n" style="--i:2;--c:var(--amb)"><img src="images/icon.png" alt=""><div><b><em>●</em> <span lang="ko">사용량 81%</span><span lang="en">Usage 81%</span></b><small><span lang="ko">5시간 한도 · 1시간 12분 후 초기화</span><span lang="en">5-hour limit · resets in 1h 12m</span></small></div></div></div><div class="cn-word"><img src="images/icon.png" alt="">ClaNotiNow</div><div class="kin-sub"><span lang="ko">Claude Code가 끝내면, 폰이 먼저 압니다</span><span lang="en">When Claude Code is done, your phone knows first</span></div><div class="kin-bar"><i></i></div></div><button class="kin-sk" type="button"><span lang="ko">건너뛰기 ›</span><span lang="en">Skip ›</span></button></div><!--/INTRO:HTML-->
+<!--KIT:BAR--><div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><b>NAMU.LABS</b></a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/"><i style="background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small></a><a href="https://kgy9948.github.io/DeckNow/"><i style="background:#8b7bff"></i>DeckNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small></a><a href="https://kgy9948.github.io/ClaNotiNow/" class=cur aria-current=page><i style="background:#3cb371"></i>ClaNotiNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a href="https://kgy9948.github.io/IRONSIGHT/"><i style="background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small></a><a class="ghl" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div><!--/KIT:BAR-->
 <nav class="top"><div class="wrap">
   <a class="brand" href="#"><img src="images/icon.png" alt="">ClaNotiNow</a>
   <div class="links">
@@ -337,7 +380,7 @@ cd android
 <!--KIT:MORE--><section class="kmore" aria-label="NAMU.LABS"><div class="kmore-in"><div class="kmore-h"><b>NAMU.LABS</b><span><span lang="ko">같은 작성자의 다른 앱 · 모두 무료 · 오픈소스(MIT)</span><span lang="en">More apps by the same author · all free and open source (MIT)</span></span><a href="https://kgy9948.github.io/"><span lang="ko">모든 앱 보기 →</span><span lang="en">All apps →</span></a></div><div class="kmore-g"><a class="kmc" href="https://kgy9948.github.io/ReNow/" style="--c:#ff3b3b"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small><em>→</em></div><p><span lang="ko">방금 그 장면을 단축키 한 번으로 저장하는 리플레이 녹화기</span><span lang="en">A replay recorder that saves the moment you just missed</span></p></a><a class="kmc" href="https://kgy9948.github.io/DeckNow/" style="--c:#8b7bff"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#8b7bff"></i>DeckNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small><em>→</em></div><p><span lang="ko">태블릿 · 폰을 PC의 컨트롤 데크로</span><span lang="en">Your tablet or phone as a control deck for your PC</span></p></a><a class="kmc" href="https://kgy9948.github.io/RealCam/" style="--c:#ff5f1f"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small><em>→</em></div><p><span lang="ko">AI 보정 없이 찍힌 그대로 남기는 카메라</span><span lang="en">A camera that keeps it as shot, no AI retouching</span></p></a><a class="kmc" href="https://kgy9948.github.io/IRONSIGHT/" style="--c:#36e0ff"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small><em>→</em></div><p><span lang="ko">바닐라 마인크래프트를 전술 FPS로 바꾸는 데이터팩</span><span lang="en">A data pack that turns vanilla Minecraft into a tactical FPS</span></p></a></div></div></section><!--/KIT:MORE-->
 <footer><div class="wrap">
   <div>ClaNotiNow · MIT License · <span lang="ko">AI(Claude Code)로 만들었습니다. Anthropic 의 공식 앱이 아닙니다.</span><span lang="en">Made with AI (Claude Code). Not an official Anthropic product.</span></div>
-  <div><a href="https://github.com/kgy9948/ClaNotiNow">GitHub</a> · <a href="https://kgy9948.github.io/">NAMU.LABS</a></div>
+  <div><a href="https://github.com/kgy9948/ClaNotiNow">GitHub</a> · <a href="https://kgy9948.github.io/">NAMU.LABS</a> · <a href="?intro" data-kin-replay><span lang="ko">인트로 다시 보기</span><span lang="en">Replay intro</span></a></div>
 </div></footer>
 <script>window.KIT={title:['ClaNotiNow — Claude Code 작업 완료 알림','ClaNotiNow — know when Claude Code is done'],desc:['Claude Code 가 일을 마치면 폰으로 알림. 무엇을 어떻게 끝냈는지, 남은 질문, 사용량과 초기화까지.','Phone alerts when Claude Code finishes: what it did, what it asks, usage limits and resets.'],tc:{light:'#f5f8f5',dark:'#0e1411'}};</script>
 <!--KIT:JS--><div class="lbx" id="lbx" role="dialog" aria-modal="true"><button class="x" aria-label="Close">×</button><img alt=""><div class="cap"></div></div>
@@ -378,7 +421,7 @@ cd android
   const close=()=>{box.classList.remove('open'); d.style.overflow='';};
   box.addEventListener('click',close); addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 })();</script><script>/* shared kit: mobile menu (site sections + apps), section highlight */(()=>{
-  const d=document.documentElement, APPS=[["ReNow", "https://kgy9948.github.io/ReNow/", "#ff3b3b", ["Windows", "Windows"]], ["DeckNow", "https://kgy9948.github.io/DeckNow/", "#8b7bff", ["Windows + Android", "Windows + Android"]], ["RealCam", "https://kgy9948.github.io/RealCam/", "#ff5f1f", ["Android", "Android"]], ["IRONSIGHT", "https://kgy9948.github.io/IRONSIGHT/", "#36e0ff", ["마인크래프트 Java", "Minecraft Java"]], ["ClaNotiNow", "https://kgy9948.github.io/ClaNotiNow/", "#3cb371", ["Windows + Android", "Windows + Android"]]], cur=(document.body.dataset.app||'');
+  const d=document.documentElement, APPS=[["ReNow", "https://kgy9948.github.io/ReNow/", "#ff3b3b", ["Windows", "Windows"]], ["DeckNow", "https://kgy9948.github.io/DeckNow/", "#8b7bff", ["Windows + Android", "Windows + Android"]], ["RealCam", "https://kgy9948.github.io/RealCam/", "#ff5f1f", ["Android", "Android"]], ["ClaNotiNow", "https://kgy9948.github.io/ClaNotiNow/", "#3cb371", ["Windows + Android", "Windows + Android"]], ["IRONSIGHT", "https://kgy9948.github.io/IRONSIGHT/", "#36e0ff", ["마인크래프트 Java", "Minecraft Java"]]], cur=(document.body.dataset.app||'');
   const links=[...document.querySelectorAll('nav.top .links a[href^="#"]')].filter(a=>a.getAttribute('href').length>1);
   if(links.length||document.querySelector('[data-kmenu]')) d.classList.add('kgy-menu');
   const m=document.createElement('div'); m.className='kmenu'; m.id='kmenu';
@@ -403,5 +446,25 @@ cd android
     if(on===last) return; last=on; all.forEach(a=>a.classList.toggle('kon',a.getAttribute('href')==='#'+on));};
   addEventListener('scroll',()=>{if(!tk) tk=setTimeout(spy,80);},{passive:true}); spy();
 })();</script><!--/KIT:JS-->
+<!--INTRO:JS--><script>/* intro: plays once per visit to this site, then the page; click, Esc, Enter or Space skips; the footer link plays it again */(()=>{
+  const d=document.documentElement,el=document.getElementById('kin'); if(!el) return;
+  const KEY='kgyIntro.'+(document.body.dataset.app||''),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const total=reduce?1200:(+el.dataset.ms||3300); let ended=true,t=0;
+  const end=()=>{ if(ended) return; ended=true; clearTimeout(t); try{sessionStorage.setItem(KEY,'1')}catch(e){}
+    d.classList.remove('kin-on'); if(reduce){el.style.display='none';return;}
+    el.classList.add('out'); setTimeout(()=>{ if(ended) el.style.display='none'; },700); };
+  const start=()=>{ ended=false; if(typeof window.KIN==='function') window.KIN(el,reduce);
+    clearTimeout(t); t=setTimeout(end,7000);
+    const bar=el.querySelector('.kin-bar i'), a=!reduce&&bar&&bar.getAnimations?bar.getAnimations()[0]:null;
+    const s=()=>{ clearTimeout(t); t=setTimeout(end,Math.max(300,total-((a&&a.currentTime)||0))); };
+    if(a&&a.ready) a.ready.then(s,s); else s(); };
+  const play=()=>{ d.classList.remove('kin-seen'); d.classList.add('kin-on'); el.style.display=''; el.classList.remove('out');
+    el.querySelectorAll('*').forEach(x=>{x.style.animation='none'; void x.getBoundingClientRect(); x.style.animation='';});
+    scrollTo(0,0); start(); };
+  el.addEventListener('click',end);
+  addEventListener('keydown',e=>{ if(!ended&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();end();} });
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-kin-replay]')){e.preventDefault();play();} });
+  if(d.classList.contains('kin-on')) start(); else el.style.display='none';
+})();</script><!--/INTRO:JS-->
 </body>
 </html>
