@@ -1,0 +1,32 @@
+ClaNotiNow — third-party notices
+
+ClaNotiNow itself is MIT licensed (see LICENSE). It includes or links the components below.
+
+PC (ClaNotiNow.exe)
+-------------------
+- .NET runtime and Windows Forms — MIT License, (c) .NET Foundation and Contributors
+  https://github.com/dotnet/runtime  https://github.com/dotnet/winforms
+- QRCoder 1.6.0 — MIT License, (c) Raffael Herrmann and contributors
+  https://github.com/codebude/QRCoder
+
+Android app
+-----------
+- Kotlin standard library, kotlinx.coroutines — Apache License 2.0, (c) JetBrains s.r.o. and contributors
+  https://github.com/JetBrains/kotlin  https://github.com/Kotlin/kotlinx.coroutines
+- AndroidX (Core, Activity, Fragment, Lifecycle, Jetpack Compose, Material 3) — Apache License 2.0, (c) The Android Open Source Project
+  https://developer.android.com/jetpack/androidx
+- OkHttp 4.12.0 / Okio — Apache License 2.0, (c) Square, Inc.
+  https://github.com/square/okhttp
+- Google Play services code scanner (com.google.android.gms:play-services-code-scanner) —
+  provided under the Android Software Development Kit License and Google APIs Terms of Service.
+  https://developers.google.com/ml-kit/terms
+
+Relay
+-----
+- ntfy (https://ntfy.sh) is used as the default message relay. It only receives encrypted payloads.
+  ntfy is a separate service by Philipp C. Heckel, Apache License 2.0 / GPLv2.
+
+The full text of the Apache License 2.0 is at https://www.apache.org/licenses/LICENSE-2.0
+The full text of the MIT License is in each project's repository linked above.
+
+Claude and Claude Code are trademarks of Anthropic, PBC. ClaNotiNow is not affiliated with or endorsed by Anthropic.
