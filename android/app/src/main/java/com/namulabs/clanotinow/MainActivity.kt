@@ -174,7 +174,7 @@ private fun Screen() {
         }
         UpdateCheck.offer?.let { r -> item { UpdateCard(ctx, scope, r) } }
         item { StatusCard(ctx) }
-        if (Store.usage != null) item { UsageCard() }
+        item { UsageCard() }
         if (showSettings || !Store.paired) item { SettingsCard(ctx, scope) }
         item {
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -221,14 +221,25 @@ private fun PairButtons(ctx: MainActivity) {
 
 @Composable
 private fun UsageCard() {
-    val u = Store.usage ?: return
     val p = LocalPal.current
+    val u = Store.usage
+    if (u == null) {
+        NowCard("Claude 사용량") {
+            Text("아직 받은 적 없음. PC 에서 터미널의 claude 를 쓰면 5시간 · 주간 사용량이 여기에 나옵니다.", fontSize = 13.sp, color = p.sub)
+        }
+        return
+    }
+    val now = System.currentTimeMillis() / 1000
     NowCard("Claude 사용량") {
         for ((k, label) in listOf("five" to "5시간", "week" to "주간")) {
             val w = u.optJSONObject(k) ?: continue
-            val pct = w.optDouble("pct", 0.0).toFloat()
+            val reset = w.optLong("reset")
+            val gone = reset in 1..now
+            val pct = if (gone) 0f else w.optDouble("pct", 0.0).toFloat()
             val color = when { pct >= 90 -> p.danger; pct >= 80 -> p.warn; else -> p.accent }
-            Row { Text("$label  ${pct.toInt()}%", Modifier.weight(1f), fontSize = 14.sp, color = p.text); Text("초기화 ${ResetAlarm.fmt(w.optLong("reset"))}", fontSize = 12.sp, color = p.sub) }
+            val left = (reset - now).coerceAtLeast(0)
+            val leftText = if (gone) "초기화됨" else if (reset <= 0) "" else "초기화까지 " + (if (left >= 86400) "${left / 86400}일 ${left % 86400 / 3600}시간" else if (left >= 3600) "${left / 3600}시간 ${left % 3600 / 60}분" else "${left / 60}분") + " (${ResetAlarm.fmt(reset)})"
+            Row { Text("$label  ${pct.toInt()}%", Modifier.weight(1f), fontSize = 14.sp, color = p.text); Text(leftText, fontSize = 12.sp, color = p.sub) }
             LinearProgressIndicator(progress = { (pct / 100f).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                 color = color, trackColor = color.copy(alpha = if (p.dark) 0.24f else 0.16f), gapSize = 0.dp, drawStopIndicator = {})
             Spacer(Modifier.height(2.dp))

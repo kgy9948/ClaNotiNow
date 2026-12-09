@@ -428,7 +428,7 @@ public static class Composer
         return parts.Count > 0 ? string.Join(" · ", parts) : null;
     }
 
-    public static string Duration(int s) => s < 60 ? $"{s}초" : s < 3600 ? $"{s / 60}분 {s % 60}초" : $"{s / 3600}시간 {s % 3600 / 60}분";
+    public static string Duration(int s) => s < 60 ? $"{s}초" : s < 3600 ? $"{s / 60}분 {s % 60}초" : s < 86400 ? $"{s / 3600}시간 {s % 3600 / 60}분" : $"{s / 86400}일 {s % 86400 / 3600}시간";
 
     public static string TitleOf(TurnInfo t, string cwd) => t.Title is { Length: > 0 } x ? x : ProjectOf(t, cwd) ?? "Claude Code";
     static string ProjectOf(TurnInfo t, string cwd)

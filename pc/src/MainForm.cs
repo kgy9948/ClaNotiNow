@@ -23,7 +23,8 @@ public sealed class MainForm : Form
     string _cur;
 
     // 상태 표시
-    readonly Label _sideStatus = new() { AutoSize = false, Dock = DockStyle.Bottom, Height = 58, Padding = new Padding(16, 0, 8, 14), TextAlign = ContentAlignment.BottomLeft, Font = Pal.Small };
+    string _sideUsage = "", _sideBase = "";
+    readonly Label _sideStatus = new() { AutoSize = false, Dock = DockStyle.Bottom, Height = 76, Padding = new Padding(16, 0, 8, 14), TextAlign = ContentAlignment.BottomLeft, Font = Pal.Small };
     readonly Label _bottomText = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, Font = Pal.Body };
     readonly FlatButton _test = new("테스트 알림 보내기", FlatButton.Kind.Primary, Ui.GSend);
     Label _homeSub, _homeHook, _hookState, _modeLabel, _modeDesc, _deckNote, _usageNote, _fiveL, _weekL, _upd;
@@ -390,7 +391,7 @@ public sealed class MainForm : Form
             : n < HookSetup.Events.Length ? $"○ 후크 일부만 있습니다 ({n}/{HookSetup.Events.Length}). '후크 설치'를 다시 누르세요."
             : (deck ? "● 연결됨 · DeckNow 로 보냄" : "● 연결됨 · 작업 끝 · 질문 · 권한 확인") + sl;
         foreach (var l in new[] { _hookState, _homeHook }) { l.Text = text; l.ForeColor = ok ? P.Good : P.Danger; }
-        _sideStatus.Text = (ok ? "● 후크 연결됨" : "○ 후크 연결 필요") + "\n" + RunMode.Label(mode) + " · v" + Program.Version;
+        _sideBase = (ok ? "● 후크 연결됨" : "○ 후크 연결 필요") + "\n" + RunMode.Label(mode) + " · v" + Program.Version;
         _sideStatus.ForeColor = ok ? P.Good : P.Danger;
         _homeSub.Text = $"Claude Code 완료 알림 · v{Program.Version} · {RunMode.Label(mode)} · PC {_cfg.PcName}";
         RefreshUsage();
@@ -399,11 +400,24 @@ public sealed class MainForm : Form
     void RefreshUsage()
     {
         var u = UsageWatch.Last(Config.StateDir);
-        static string Fmt(UsageWindow w) => w == null ? "—" : $"{w.Pct:0}%" + (w.Reset > 0 ? $"  ·  초기화 {DateTimeOffset.FromUnixTimeSeconds(w.Reset).ToLocalTime():M'/'d HH:mm}" : "");
-        _fiveL.Text = "5시간  " + Fmt(u?.Five); _five.Pct = u?.Five?.Pct ?? 0;
-        _weekL.Text = "주간  " + Fmt(u?.Week); _week.Pct = u?.Week?.Pct ?? 0;
-        _usageNote.Text = u == null ? "아직 받은 적 없음 · Claude Code 가 statusline 을 실행하면 기록됩니다"
-            : $"{DateTimeOffset.FromUnixTimeSeconds(u.At).ToLocalTime():M'/'d HH:mm} 기준 · 80 · 90 · 99 · 100% 에서 폰으로 경고";
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        // 초기화 시각이 지났으면 그 창은 0% 로 봄 (새 값은 다음 statusline 에서)
+        static bool Gone(UsageWindow w, long now) => w != null && w.Reset > 0 && w.Reset <= now;
+        static string Fmt(UsageWindow w, long now)
+        {
+            if (w == null) return "—";
+            if (Gone(w, now)) return "0%  ·  초기화됨";
+            if (w.Reset <= 0) return $"{w.Pct:0}%";
+            var at = DateTimeOffset.FromUnixTimeSeconds(w.Reset).ToLocalTime();
+            string when = at.Date == DateTime.Today ? at.ToString("HH:mm") : at.ToString("M'/'d (ddd) HH:mm");
+            return $"{w.Pct:0}%  ·  초기화까지 {Composer.Duration((int)(w.Reset - now))} ({when})";
+        }
+        _fiveL.Text = "5시간  " + Fmt(u?.Five, now); _five.Pct = Gone(u?.Five, now) ? 0 : u?.Five?.Pct ?? 0;
+        _weekL.Text = "주간  " + Fmt(u?.Week, now); _week.Pct = Gone(u?.Week, now) ? 0 : u?.Week?.Pct ?? 0;
+        _usageNote.Text = u == null ? "아직 받은 적 없음 — 사용량은 Claude Code 의 statusline 으로만 들어옵니다. 터미널에서 claude 를 실행하면 기록됩니다 (Claude 데스크톱 앱의 Code 탭은 statusline 을 실행하지 않습니다)."
+            : $"{DateTimeOffset.FromUnixTimeSeconds(u.At).ToLocalTime():M'/'d HH:mm} 기준" + (now - u.At > 3 * 3600 ? " (오래됨 — 터미널의 claude 를 쓰면 새로 받음)" : "") + " · 80 · 90 · 99 · 100% 에서 폰으로 경고";
+        _sideUsage = u == null ? "" : $"\n5시간 {(Gone(u.Five, now) ? 0 : u.Five?.Pct ?? 0):0}% · 주간 {(Gone(u.Week, now) ? 0 : u.Week?.Pct ?? 0):0}%";
+        _sideStatus.Text = _sideBase + _sideUsage;
         bool deck = RunMode.Current(_cfg) == RunMode.DeckNow;
         string hook = HookSetup.Installed(deck ? RunMode.DeckMarker : Program.Marker) == HookSetup.Events.Length ? "후크 연결됨" : "후크 연결 필요";
         _bottomText.Text = hook + (u != null ? " · " + UsageWatch.Line(u) : "") + $" · {_cfg.PcName}";
