@@ -12,7 +12,12 @@
 <!--KIT:BOOT--><script>/* theme + language before first paint */(()=>{const d=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const th=g('kgy.theme')||'auto',lg=g('kgy.lang')||'auto',q=new URLSearchParams(location.search).get('lang');
 d.dataset.themePref=th;d.dataset.theme=(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';
-d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');})();</script><!--/KIT:BOOT-->
+d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');
+const M={};window.kgyRel=r=>{r=String(r).replace(/^kgy9948\//,'');if(M[r])return M[r];const k='kgy.rel.'+r;
+try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c&&Date.now()-c.t<18e5)return M[r]=Promise.resolve(c.j)}catch(e){}
+return M[r]=fetch('https://api.github.com/repos/kgy9948/'+r+'/releases/latest').then(x=>x.ok?x.json():null).then(j=>{if(!j||!j.tag_name)return null;
+j={tag_name:j.tag_name,html_url:j.html_url,assets:(j.assets||[]).map(a=>({name:a.name,size:a.size,browser_download_url:a.browser_download_url}))};
+try{localStorage.setItem(k,JSON.stringify({t:Date.now(),j}))}catch(e){}return j}).catch(()=>null)};})();</script><!--/KIT:BOOT-->
 <link rel="icon" href="images/icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -125,7 +130,15 @@ details p{color:var(--tx2);margin:10px 0 0;font-size:14.5px}
 footer{padding:40px 0;color:var(--tx3);font-size:13px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
 /*KIT:CSS*/
-/* ── shared kit: language, app bar, switches, viewer ── */
+/* ── shared kit: language, app bar, switches, viewer, download menu ── */
+a.kdl-m::after{content:"▾";margin-left:6px;font-size:.8em;opacity:.75}
+.kdlm{position:fixed;z-index:300;min-width:250px;max-width:calc(100vw - 16px);padding:6px;border-radius:12px;background:var(--kf-bg,#14161b);color:var(--kf-tx,#b9bec8);border:1px solid var(--kf-line,rgba(255,255,255,.14));box-shadow:0 16px 44px rgba(0,0,0,.38);font:500 14px/1.3 Pretendard,"Pretendard Variable",system-ui,sans-serif;text-align:left;animation:kdlin .14s ease-out}
+.kdlm a{display:block;padding:9px 12px;border-radius:8px;color:inherit;text-decoration:none}
+.kdlm a:hover,.kdlm a:focus-visible{background:var(--kf-hov,rgba(255,255,255,.08));outline:none}
+.kdlm b{display:block;color:var(--kf-hi,#fff);font-weight:650}
+.kdlm small{display:block;margin-top:3px;opacity:.7;font-size:12px;word-break:break-all}
+.kdlm a.all{margin-top:4px;border-top:1px solid var(--kf-line,rgba(255,255,255,.14));border-radius:0 0 8px 8px;font-size:12.5px;opacity:.85}
+@keyframes kdlin{from{opacity:0;transform:translateY(-4px)}}
 html[lang=en] body [lang=ko],html[lang=ko] body [lang=en]{display:none!important}
 html.kgy-tt,html.kgy-tt *,html.kgy-tt *:before,html.kgy-tt *:after{transition:background-color .35s,color .35s,border-color .35s,fill .35s!important}
 .kfam{position:relative;z-index:40;background:var(--kf-bg);color:var(--kf-tx);border-bottom:1px solid var(--kf-line);font:var(--kf-font,500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,sans-serif)}
@@ -264,7 +277,7 @@ html.kin-seen #kin{display:none}
     <h1><span lang="ko">Claude 가 끝내면,<br><em>폰이 먼저 압니다.</em></span><span lang="en">When Claude is done,<br><em>your phone knows first.</em></span></h1>
     <p class="lead"><span lang="ko">ClaNotiNow 는 Claude Code 가 일을 마치면 <b>무엇을 어떻게 끝냈는지</b>, <b>남은 질문 · 후속 작업</b>이 있는지 폰으로 알려 줍니다. 사용량이 80 · 90 · 99 · 100% 를 넘거나 5시간 · 주간 한도가 초기화될 때도요.</span><span lang="en">ClaNotiNow tells your phone when Claude Code finishes: <b>what it did and how</b>, and whether it has <b>questions or follow-ups</b>. It also warns at 80, 90, 99 and 100% usage and tells you when the 5-hour and weekly limits reset.</span></p>
     <div class="cta">
-      <a class="btn p" href="https://github.com/kgy9948/ClaNotiNow/releases/latest">⬇ <span lang="ko">PC + 폰 앱 받기</span><span lang="en">Get the PC + phone apps</span></a>
+      <a class="btn p" data-kdl="ClaNotiNow.exe ClaNotiNow-*.apk" href="https://github.com/kgy9948/ClaNotiNow/releases/download/v1.2.1/ClaNotiNow.exe">⬇ <span lang="ko">PC + 폰 앱 받기</span><span lang="en">Get the PC + phone apps</span></a>
       <a class="btn" href="#decknow"><span lang="ko">DeckNow 에서 쓰기</span><span lang="en">Use it in DeckNow</span></a>
     </div>
     <div class="meta"><b>Windows 10 · 11 + Android 8.0+</b> · <span lang="ko">무료 · 오픈소스(MIT) · 종단간 암호화</span><span lang="en">free · open source (MIT) · end-to-end encrypted</span></div>
@@ -450,6 +463,34 @@ cd android
     if(innerHeight+scrollY>=d.scrollHeight-4) on=secs[secs.length-1].id;
     if(on===last) return; last=on; all.forEach(a=>a.classList.toggle('kon',a.getAttribute('href')==='#'+on));};
   addEventListener('scroll',()=>{if(!tk) tk=setTimeout(spy,80);},{passive:true}); spy();
+})();</script><script>window.KDL={"ClaNotiNow":{"tag_name":"v1.2.1","html_url":"https://github.com/kgy9948/ClaNotiNow/releases/tag/v1.2.1","assets":[{"name":"ClaNotiNow-1.2.1.apk","size":1486632,"browser_download_url":"https://github.com/kgy9948/ClaNotiNow/releases/download/v1.2.1/ClaNotiNow-1.2.1.apk"},{"name":"ClaNotiNow.exe","size":49581205,"browser_download_url":"https://github.com/kgy9948/ClaNotiNow/releases/download/v1.2.1/ClaNotiNow.exe"}]}};</script><script>/* shared kit: download buttons. links a[data-kdl="App-*-Setup.exe App-*.apk"] whose href names the repo (github.com/kgy9948/Repo/...); * is the version.
+   One file: the link is the file itself (baked by site-kit.py, updated from the latest release). Several: a menu of the files. */(()=>{
+  const K=window.KDL||{}, bi=(k,e)=>`<span lang="ko">${k}</span><span lang="en">${e}</span>`;
+  const rx=p=>new RegExp('^'+p.split('*').map(x=>x.replace(/[.+?^${}()|[\]\\-]/g,'\\$&')).join('[0-9][\\w.-]*?')+'$','i');
+  const btns=[...document.querySelectorAll('a[data-kdl]')]; if(!btns.length) return;
+  const LB=[[/Setup\.exe$/i,'설치 파일','Installer'],[/Portable\.zip$/i,'포터블 (zip)','Portable (zip)'],[/\.apk$/i,'안드로이드 앱 (APK)','Android app (APK)'],
+    [/datapack/i,'데이터팩','Data pack'],[/resourcepack/i,'리소스팩','Resource pack'],[/\.exe$/i,'PC 앱 (exe)','PC app (exe)']];
+  const mb=n=>(n/1048576).toFixed(1)+' MB';
+  const apply=(a,rel)=>{const fs=a.dataset.kdl.trim().split(/\s+/).map(p=>(rel.assets||[]).find(x=>rx(p).test(x.name))).filter(Boolean);
+    if(!fs.length) return; a._kdl=fs; a.href=fs[0].browser_download_url;
+    if(fs.length>1) a.classList.add('kdl-m'); else a.title=fs[0].name+' · '+mb(fs[0].size);};
+  btns.forEach(a=>{a._repo=a.dataset.repo||(a.getAttribute('href').match(/github\.com\/kgy9948\/([^/?#"]+)/)||[])[1]; if(K[a._repo]) apply(a,K[a._repo]);});
+  [...new Set(btns.map(a=>a._repo).filter(Boolean))].forEach(r=>window.kgyRel&&kgyRel(r).then(j=>{if(j&&j.assets) btns.filter(a=>a._repo===r).forEach(a=>apply(a,j));}));
+  let menu=null; const close=()=>{if(menu){menu.remove();menu=null;}};
+  document.addEventListener('click',e=>{
+    if(menu&&e.target.closest('.kdlm')){ if(e.target.closest('a')) setTimeout(close,0); return; }
+    const a=e.target.closest('a[data-kdl]'), was=menu&&menu._a; close();
+    if(!a||!a._kdl||a._kdl.length<2||e.ctrlKey||e.metaKey||e.shiftKey) return;
+    e.preventDefault(); if(was===a) return;
+    menu=document.createElement('div'); menu.className='kdlm'; menu.setAttribute('role','menu'); menu._a=a;
+    menu.innerHTML=a._kdl.map(f=>{const l=LB.find(x=>x[0].test(f.name))||[0,f.name,f.name];
+      return `<a role="menuitem" href="${f.browser_download_url}"><b>⬇ ${bi(l[1],l[2])}</b><small>${f.name} · ${mb(f.size)}</small></a>`;}).join('')
+      +`<a class="all" role="menuitem" href="https://github.com/kgy9948/${a._repo}/releases/latest">${bi('릴리스 노트 · 모든 파일 →','Release notes · all files →')}</a>`;
+    document.body.appendChild(menu);
+    const r=a.getBoundingClientRect(), w=menu.offsetWidth, h=menu.offsetHeight; let y=r.bottom+6; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-6);
+    menu.style.left=Math.round(Math.min(Math.max(8,r.left),innerWidth-w-8))+'px'; menu.style.top=Math.round(y)+'px';
+  });
+  addEventListener('keydown',e=>{if(e.key==='Escape') close();}); addEventListener('resize',close); addEventListener('scroll',close,{passive:true});
 })();</script><!--/KIT:JS-->
 <!--INTRO:JS--><script>/* intro: plays once per visit to this site, then the page; click, Esc, Enter or Space skips; the footer link plays it again */(()=>{
   const d=document.documentElement,el=document.getElementById('kin'); if(!el) return;
