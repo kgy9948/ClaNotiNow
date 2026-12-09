@@ -18,6 +18,8 @@ public sealed class Config
     public string Mode { get; set; }
     /// <summary>창 테마: system · light · dark</summary>
     public string Theme { get; set; } = "system";
+    /// <summary>하루 한 번 자동 업데이트 확인 끄기</summary>
+    public bool NoAutoUpdate { get; set; }
 
     [JsonIgnore] public bool Paired => !string.IsNullOrEmpty(Topic) && !string.IsNullOrEmpty(Key);
     [JsonIgnore] public byte[] KeyBytes => Relay.FromB64Url(Key);

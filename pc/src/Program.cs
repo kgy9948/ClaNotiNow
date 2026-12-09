@@ -42,7 +42,8 @@ public static class Program
             case "shot":      // (개발용) 설정 창을 화면 밖에서 그려 PNG 로 저장
             {
                 ApplicationConfiguration.Initialize();
-                ApplyTheme(Config.Load().Theme);
+                ApplyTheme(args.Length > 3 ? args[3] : Config.Load().Theme);
+                ReopenPage = args.Length > 2 ? args[2] : null;
                 using var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-4000, -4000), ShowInTaskbar = false };
                 f.Show(); Application.DoEvents(); Thread.Sleep(300); Application.DoEvents();
                 using var bmp = new System.Drawing.Bitmap(f.Width, f.Height);
@@ -71,10 +72,14 @@ public static class Program
     }
 
     /// <summary>창 테마: system(Windows 설정 따라가기) · dark · light</summary>
-    static void ApplyTheme(string theme) => Application.SetColorMode(theme switch
+    static void ApplyTheme(string theme)
     {
-        "dark" => SystemColorMode.Dark, "light" => SystemColorMode.Classic, _ => SystemColorMode.System,
-    });
+        Pal.Cur = Pal.For(theme);   // 심플 라이트 · 심플 다크 (Now 앱 공통)
+        Application.SetColorMode(Pal.Cur.Dark ? SystemColorMode.Dark : SystemColorMode.Classic);   // 스크롤바 · 입력 칸 · 대화 상자
+    }
+
+    /// <summary>테마를 바꿔 창을 다시 열 때 보여 줄 페이지</summary>
+    public static string ReopenPage;
 
     static int SetMode(string m)
     {

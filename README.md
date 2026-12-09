@@ -13,7 +13,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
-![Version](https://img.shields.io/badge/version-1.1.0-orange)
+![Version](https://img.shields.io/badge/version-1.2.0-orange)
 
 **[🌐 웹사이트](https://kgy9948.github.io/ClaNotiNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/ClaNotiNow/releases/latest)**
 
@@ -47,7 +47,7 @@ PC 에는 **ClaNotiNow.exe**, 폰에는 **ClaNotiNow 앱**을 설치하고 QR �
 | 🔒 **종단간 암호화** | 알림은 PC 에서 AES-256-GCM 으로 암호화되어 중계 서버를 거쳐 폰에서만 풀립니다 |
 | ⬆️ **업데이트 확인** | PC 창과 폰 앱이 하루 한 번 GitHub 최신 릴리스를 확인하고, 새 버전이면 **받아서 설치**까지 한 번에 |
 | 🧳 **실행 방식 선택** | **설치형**(시작 메뉴 · '설정 › 앱'에서 제거) · **포터블**(exe 폴더에 설정) · **DeckNow 플러그인** 중에서 고르고, 언제든 바꿀 수 있음 (폰은 다시 연결하지 않아도 됨) |
-| 🌗 **다크 · 라이트 테마** | PC 창과 폰 앱 모두 시스템 테마 따라가기 또는 다크 · 라이트 고정 |
+| 🌗 **Now 앱과 같은 모양** | ReNow · DeckNow 와 같은 심플 라이트 · 심플 다크 (왼쪽 메뉴 · 카드 · 토글). 시스템 테마 따라가기 또는 고정, PC 와 폰 모두 |
 | 🪶 **가벼움** | PC 쪽은 상주 프로그램 없음 (Claude Code 가 부를 때만 0.5초 실행). 폰은 연결 하나만 유지 |
 
 <table><tr>
@@ -138,7 +138,7 @@ cd android; .\gradlew.bat assembleRelease
 - **Usage**: alerts at 80% (orange), 90% (red), 99% and 100% of the 5-hour and weekly limits, and when each limit resets (the phone schedules these itself, so they arrive even if the PC is off).
 - **End-to-end encrypted**: AES-256-GCM on the PC, relayed through a secret ntfy topic, decrypted only on the phone.
 - **Install, portable or DeckNow plugin**: pick how the PC side runs and switch any time without re-pairing the phone.
-- **Dark and light themes**: follow the system theme or pin dark or light, on the PC and the phone.
+- **Same look as the other Now apps**: the simple light and simple dark themes of ReNow and DeckNow (sidebar, cards, toggle switches), following the system theme or pinned, on the PC and the phone.
 - **Update check**: both the PC window and the phone app check the latest GitHub release once a day and can download and install it.
 - **DeckNow plugin**: also available in DeckNow → Settings → Labs → *Claude Code alerts (ClaNotiNow)*.
 
