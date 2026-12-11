@@ -13,8 +13,8 @@ android {
         applicationId = "com.namulabs.clanotinow"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.2.2"
     }
     // 배포 키: android/signing/keystore.properties + release.jks (저장소에 넣지 말 것). 없으면 debug 키
     val ksFile = rootProject.file("signing/keystore.properties")

@@ -295,6 +295,16 @@ public sealed class MainForm : Form
             Btn("웹사이트", (_, _) => Open("https://kgy9948.github.io/ClaNotiNow/"), glyph: Ui.GGlobe),
             Btn("GitHub", (_, _) => Open("https://github.com/" + Updater.Repo), glyph: Ui.GLink),
             Btn("기록 폴더", (_, _) => Process.Start("explorer.exe", $"\"{Config.StateDir}\""), glyph: Ui.GFolder)));
+        a.Add(new Row(
+            Btn("버그 리포트", (_, _) => NamuLabs.SupportCore.ShowBugReport(this, new NamuLabs.SupportInfo
+            {
+                App = "ClaNotiNow", Version = Updater.Current.ToString(3), ReportDir = Path.Combine(Config.StateDir, "reports"),
+                Files = { Path.Combine(Config.StateDir, "log.txt"), Path.Combine(Config.StateDir, "log.old.txt") },
+                English = !System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ko"), Dark = Pal.Cur.Dark, Accent = Color.FromArgb(47, 168, 102)
+            })),
+            Btn("이메일", (_, _) => NamuLabs.SupportCore.OpenEmail()),
+            Btn("X", (_, _) => NamuLabs.SupportCore.OpenX()),
+            Btn("후원", (_, _) => NamuLabs.SupportCore.OpenDonate())));
     }
 
     // ───────────────────────── 동작 ─────────────────────────
