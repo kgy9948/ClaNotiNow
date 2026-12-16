@@ -41,6 +41,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
+        NoFlicker.CloakUntilPainted(this);   // 처음 뜰 때 검은 화면 · 반쯤 그린 모습 안 보이게
         Text = "ClaNotiNow";
         Font = Pal.Body;
         ClientSize = new Size(1000, 720);
@@ -149,7 +150,9 @@ public sealed class MainForm : Form
         page.ResumeLayout();
     }
 
-    public void ShowPage(string key)
+    // 그리기를 멈춘 채 페이지를 바꾸고 한 번에 그림
+    public void ShowPage(string key) => NoFlicker.Freeze(this, () => ShowPageCore(key));
+    void ShowPageCore(string key)
     {
         if (!_pages.Any(p => p.key == key)) key = "home";
         _cur = key;
