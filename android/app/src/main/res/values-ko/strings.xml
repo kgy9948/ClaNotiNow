@@ -169,4 +169,31 @@
     <string name="lab_prune_d">7일이 지난 알림을 목록에서 지웁니다</string>
     <string name="lab_prune_q">7일이 지난 알림을 지금부터 계속 지웁니다 (지금 %1$d개). 되돌릴 수 없습니다. 켤까요?</string>
     <string name="turn_on">켜기</string>
+
+    <!-- 실험실 2차 -->
+    <string name="lab_sys_note">⚙ 표시는 폰의 시스템 설정 · 권한을 바꾸는 실험 기능입니다. 켜기 전 값을 저장해 두고, 끄거나 \'모두 되돌리기\'를 누르면 원래대로 돌립니다.</string>
+    <string name="lab_dnd">🧪 ⚙ 질문은 방해 금지 모드도 뚫기</string>
+    <string name="lab_dnd_d">폰이 방해 금지 모드여도 질문 · 권한 확인 알림은 울립니다 (방해 금지 접근 권한 필요)</string>
+    <string name="lab_dnd_warn">바꾸는 것\n• Android 권한 \'방해 금지 접근\'(ACCESS_NOTIFICATION_POLICY): 시스템 화면에서 ClaNotiNow 를 허용해야 합니다.\n• 새 알림 채널 \'질문 (방해 금지 무시)\'(ask_dnd, bypassDnd = 켜짐)을 만들어 질문 알림을 거기로 보냅니다.\n\n생길 수 있는 문제\n• 회의 · 수면 중 방해 금지 모드를 켜 둬도 질문 알림이 울립니다.\n• 이 권한이 있는 앱은 방해 금지 설정을 읽고 바꿀 수 있습니다 (ClaNotiNow 는 채널 하나만 만듭니다).\n\n되돌리는 법\n• 이 기능을 끄거나 \'실험실 › 모두 되돌리기\': 채널을 지우고, 원래 권한이 없었다면 권한 화면을 열어 줍니다 (앱이 스스로 권한을 내려놓을 수 없어 거기서 꺼야 합니다).\n• 앱을 지우면 권한과 채널이 함께 사라집니다.</string>
+    <string name="lab_dnd_grant">방해 금지 접근 허용하기 (아직 권한 없음)</string>
+    <string name="lab_dnd_revoke">방해 금지 접근 화면을 열었습니다. 목록에서 ClaNotiNow 를 끄면 원래대로입니다.</string>
+    <string name="ch_ask_dnd">질문 (방해 금지 무시)</string>
+    <string name="ch_ask_dnd_d">실험실 \'질문은 방해 금지 모드도 뚫기\'가 켜져 있을 때 질문 · 권한 확인 알림</string>
+    <string name="lab_mobile">🧪 ⚙ 모바일 데이터 항상 켜 두기</string>
+    <string name="lab_mobile_d">Wi-Fi 가 끊겨도 모바일 데이터로 바로 넘어가 알림 연결이 덜 끊깁니다 (adb 로 권한을 준 경우만)</string>
+    <string name="lab_mobile_warn">바꾸는 것\n• 시스템 설정 Settings.Global \'mobile_data_always_on\' (개발자 옵션 \'모바일 데이터 항상 활성화\'): 지금 값 %1$s → 1\n\n생길 수 있는 문제\n• Wi-Fi 에 붙어 있어도 모바일 데이터를 켜 두므로 배터리를 조금 더 씁니다.\n• 이 값은 폰 전체에 적용됩니다.\n\n되돌리는 법\n• 이 기능을 끄거나 \'실험실 › 모두 되돌리기\': 저장해 둔 원래 값을 정확히 다시 씁니다.\n• 앱을 먼저 지웠다면 PC 에서: %2$s</string>
+    <string name="lab_need_adb">이 기능은 일반 앱이 받을 수 없는 권한(WRITE_SECURE_SETTINGS)이 필요합니다. 폰을 PC 에 USB 디버깅으로 연결하고 아래 명령을 한 번 실행한 뒤 다시 켜세요. 주지 않으면 아무것도 바꾸지 않습니다.</string>
+    <string name="lab_restore_fail">원래 값을 다시 쓰지 못했습니다 (권한이 없어짐). PC 에서 이 명령으로 되돌리세요:\n%1$s</string>
+    <string name="lab_lock">🧪 잠금 화면에서 내용 숨기기</string>
+    <string name="lab_lock_d">폰이 잠겨 있을 때 온 알림은 \'새 알림\'으로만 보이고, 잠금을 풀면 내용이 나타납니다</string>
+    <string name="hidden_title">ClaNotiNow</string>
+    <string name="hidden_text">새 알림 · 잠금을 풀면 내용이 보입니다</string>
+    <string name="lab_clear">🧪 답한 질문 알림 치우기</string>
+    <string name="lab_clear_d">같은 세션에서 다음 알림이 오면 (Claude 가 다시 움직이면) 그 세션의 앞 질문 알림을 알림창에서 지웁니다</string>
+    <string name="understood_on">이해했고 켭니다</string>
+    <string name="copy_cmd">명령 복사</string>
+    <string name="revert_all">실험실 › 모두 되돌리기</string>
+    <string name="revert_all_d">실험 기능을 모두 끄고, 바꾼 시스템 값 · 권한을 원래대로 돌립니다</string>
+    <string name="revert_done">실험 기능을 모두 끄고 원래대로 돌렸습니다</string>
+    <string name="ok">확인</string>
 </resources>

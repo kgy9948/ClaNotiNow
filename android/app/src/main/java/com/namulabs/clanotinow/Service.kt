@@ -35,6 +35,8 @@ class ListenService : Service() {
     private var call: okhttp3.Call? = null
     private val http = OkHttpClient.Builder().readTimeout(100, TimeUnit.SECONDS).connectTimeout(15, TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
     private var netCb: ConnectivityManager.NetworkCallback? = null
+    /** 실험실 '잠금 화면에서 내용 숨기기': 잠금을 풀면 숨겨 둔 알림을 내용과 함께 다시 그림 */
+    private var unlockRx: BroadcastReceiver? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -50,6 +52,9 @@ class ListenService : Service() {
                 override fun onAvailable(network: Network) { if (!Store.connected) restart() }
             }.also { runCatching { cm.registerDefaultNetworkCallback(it) } }
         }
+        if (unlockRx == null) unlockRx = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) { Notifier.reveal(c) }
+        }.also { runCatching { ContextCompat.registerReceiver(this, it, android.content.IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED) } }
         return START_STICKY
     }
 
@@ -97,6 +102,7 @@ class ListenService : Service() {
     override fun onDestroy() {
         call?.cancel(); scope.cancel()
         netCb?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
+        unlockRx?.let { runCatching { unregisterReceiver(it) } }
         Store.connected = false
         running = false
         super.onDestroy()
@@ -119,7 +125,7 @@ class ListenService : Service() {
 object Notifier {
     const val CH_SERVICE = "service"
     private const val CH_DONE = "done"
-    private const val CH_ASK = "ask"
+    const val CH_ASK = "ask"
     private const val CH_USAGE = "usage"
     private const val CH_RESET = "reset"
 
@@ -163,24 +169,61 @@ object Notifier {
         Store.add(a)
         val ch = when (a.kind) { "ask", "input" -> CH_ASK; "usage" -> CH_USAGE; else -> CH_DONE }
         val silent = silentFor(ch)
-        show(ctx, ch, a.title, a.body, a.expanded(), notifId(a), silent)
+        clearAnswered(ctx, a)
+        show(ctx, if (ch == CH_ASK) SysLabs.askChannel(ctx, CH_ASK) else ch, a.title, a.body, a.expanded(), notifId(a), silent)
         if (!silent && Store.lab("tts")) Speaker.say(ctx, a.title)
         if (ch == CH_ASK && Store.lab("nagAsk")) Nag.schedule(ctx, a.ts, 1, System.currentTimeMillis())
     }
 
     fun notifId(a: Alert) = (a.ts % Int.MAX_VALUE).toInt()
 
+    /** 실험실 '답한 질문 알림 치우기': 같은 세션에서 새 알림이 오면 (= Claude 가 다시 움직임) 그 세션의 앞 질문 알림을 치운다 */
+    private fun clearAnswered(ctx: Context, a: Alert) {
+        val s = a.session ?: return
+        if (!Store.lab("clearAnswered") || a.group == "usage" || a.group == "reset") return
+        val prev = Store.openAsk(s)
+        if (prev != 0L && prev != a.ts) runCatching { NotificationManagerCompat.from(ctx).cancel((prev % Int.MAX_VALUE).toInt()) }
+        Store.setOpenAsk(s, if (a.group == "ask") a.ts else null)
+    }
+
+    /** 잠금 중이라 내용을 숨기고 띄운 알림 (id → 다시 그릴 내용). 프로세스가 죽으면 잊지만 기록은 앱에 남아 있음 */
+    private class Hidden(val ch: String, val title: String, val text: String, val big: String)
+    private val hidden = java.util.concurrent.ConcurrentHashMap<Int, Hidden>()
+
+    private fun locked(ctx: Context) = ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+
+    /** 잠금을 풀었을 때: 숨겨 둔 알림을 소리 없이 내용과 함께 다시 그림 (사용자가 이미 지운 것은 건너뜀) */
+    fun reveal(ctx: Context) {
+        if (hidden.isEmpty()) return
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val alive = runCatching { nm.activeNotifications.map { it.id }.toSet() }.getOrDefault(emptySet())
+        for ((id, h) in hidden.entries.toList()) {
+            hidden.remove(id)
+            if (id in alive) post(ctx, h.ch, h.title, h.text, h.big, id, silent = true)
+        }
+    }
     /** 방해 금지 시간이면 조용히 (질문 · 권한 확인은 설정에 따라 그대로 울림) */
     fun silentFor(ch: String) = Store.quietNow() && !(ch == CH_ASK && Store.quietAllowAsk)
 
     fun show(ctx: Context, ch: String, title: String, text: String, big: String, id: Int, silent: Boolean = false) {
+        if (Store.lab("lockHide") && ch != CH_SERVICE && locked(ctx)) {
+            hidden[id] = Hidden(ch, title, text, big)
+            post(ctx, ch, ctx.getString(R.string.hidden_title), ctx.getString(R.string.hidden_text), ctx.getString(R.string.hidden_text), id, silent, secretLock = true)
+            return
+        }
+        hidden.remove(id)
+        post(ctx, ch, title, text, big, id, silent)
+    }
+
+    private fun post(ctx: Context, ch: String, title: String, text: String, big: String, id: Int, silent: Boolean = false, secretLock: Boolean = false) {
         val n: Notification = NotificationCompat.Builder(ctx, ch)
             .setSmallIcon(R.drawable.ic_stat).setColor(0xFF2E8B57.toInt())
             .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setAutoCancel(true).setContentIntent(openApp(ctx))
             .setSilent(silent)
-            .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else if (ch == CH_ASK || ch == CH_USAGE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .apply { if (secretLock) setVisibility(NotificationCompat.VISIBILITY_PUBLIC) }
+            .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else if (ch == CH_ASK || ch == SysLabs.CH_ASK_DND || ch == CH_USAGE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .build()
         runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }
     }
@@ -189,7 +232,7 @@ object Notifier {
     fun nag(ctx: Context, a: Alert) {
         if (silentFor(CH_ASK)) return
         val title = ctx.getString(R.string.nag_prefix, a.title)
-        show(ctx, CH_ASK, title, a.body, a.expanded(), notifId(a))
+        show(ctx, SysLabs.askChannel(ctx, CH_ASK), title, a.body, a.expanded(), notifId(a))
         if (Store.lab("tts")) Speaker.say(ctx, title)
     }
 
@@ -263,6 +306,8 @@ class NagReceiver : BroadcastReceiver() {
         val ts = intent.getLongExtra("ts", 0); val n = intent.getIntExtra("n", 1); val since = intent.getLongExtra("since", 0)
         if (!Store.lab("nagAsk") || Store.lastSeen >= since || MainActivity.visible) return
         val a = Store.history.firstOrNull { it.ts == ts && it.group == "ask" } ?: return
+        // 실험실 '답한 질문 알림 치우기'로 치운 질문은 다시 알리지 않음
+        if (Store.lab("clearAnswered") && a.session != null && Store.openAsk(a.session!!) != ts) return
         Notifier.nag(ctx, a)
         if (n < Nag.MAX) Nag.schedule(ctx, ts, n + 1, since)
     }

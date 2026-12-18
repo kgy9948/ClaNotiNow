@@ -170,4 +170,31 @@
     <string name="lab_prune_d">Removes alerts older than 7 days from the list</string>
     <string name="lab_prune_q">Alerts older than 7 days will be deleted now and from now on (%1$d right now). This cannot be undone. Turn it on?</string>
     <string name="turn_on">Turn on</string>
+
+    <!-- Labs round 2 -->
+    <string name="lab_sys_note">⚙ marks labs that change a phone system setting or permission. The value before turning on is saved; turning it off or \'Revert all\' puts it back exactly.</string>
+    <string name="lab_dnd">🧪 ⚙ Questions break through Do Not Disturb</string>
+    <string name="lab_dnd_d">Question and permission alerts ring even when the phone is in Do Not Disturb (needs Do Not Disturb access)</string>
+    <string name="lab_dnd_warn">What changes\n• Android permission \'Do Not Disturb access\' (ACCESS_NOTIFICATION_POLICY): you allow ClaNotiNow on a system screen.\n• A new notification channel \'Questions (ignore Do Not Disturb)\' (ask_dnd, bypassDnd = on) receives question alerts.\n\nPossible problems\n• Question alerts ring even in meetings or at night with Do Not Disturb on.\n• Apps with this permission can read and change Do Not Disturb settings (ClaNotiNow only creates one channel).\n\nHow to undo\n• Turn this off or use \'Labs › Revert all\': the channel is deleted, and if the app did not have the permission before, the permission screen opens (an app cannot give up the permission by itself, so switch it off there).\n• Uninstalling the app removes both the permission and the channel.</string>
+    <string name="lab_dnd_grant">Allow Do Not Disturb access (not granted yet)</string>
+    <string name="lab_dnd_revoke">Opened the Do Not Disturb access screen. Switch ClaNotiNow off there to restore the original state.</string>
+    <string name="ch_ask_dnd">Questions (ignore Do Not Disturb)</string>
+    <string name="ch_ask_dnd_d">Question and permission alerts while the lab \'Questions break through Do Not Disturb\' is on</string>
+    <string name="lab_mobile">🧪 ⚙ Keep mobile data always on</string>
+    <string name="lab_mobile_d">When Wi-Fi drops, alerts switch to mobile data right away, so the connection breaks less (only if granted with adb)</string>
+    <string name="lab_mobile_warn">What changes\n• System setting Settings.Global \'mobile_data_always_on\' (developer option \'Mobile data always active\'): now %1$s → 1\n\nPossible problems\n• Mobile data stays up while on Wi-Fi, so it uses a bit more battery.\n• The value applies to the whole phone.\n\nHow to undo\n• Turn this off or use \'Labs › Revert all\': the saved original value is written back exactly.\n• If you uninstalled the app first, run on a PC: %2$s</string>
+    <string name="lab_need_adb">This needs a permission normal apps cannot get (WRITE_SECURE_SETTINGS). Connect the phone to a PC with USB debugging, run the command below once, then turn this on again. Without it nothing is changed.</string>
+    <string name="lab_restore_fail">Could not write the original value back (permission removed). Restore it from a PC with:\n%1$s</string>
+    <string name="lab_lock">🧪 Hide content on the lock screen</string>
+    <string name="lab_lock_d">Alerts that arrive while the phone is locked show only \'New alert\'; the content appears when you unlock</string>
+    <string name="hidden_title">ClaNotiNow</string>
+    <string name="hidden_text">New alert · unlock to see the content</string>
+    <string name="lab_clear">🧪 Clear answered question alerts</string>
+    <string name="lab_clear_d">When the next alert from the same session arrives (Claude is moving again), its earlier question alert is removed from the shade</string>
+    <string name="understood_on">I understand, turn on</string>
+    <string name="copy_cmd">Copy command</string>
+    <string name="revert_all">Labs › Revert all</string>
+    <string name="revert_all_d">Turns every lab off and restores the system values and permissions it changed</string>
+    <string name="revert_done">All labs are off and everything is restored</string>
+    <string name="ok">OK</string>
 </resources>

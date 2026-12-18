@@ -26,6 +26,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -362,11 +363,21 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
     }
 }
 
-/** 실험실: 기본 꺼짐 · 켜도 되돌릴 수 있는 것만. 데이터를 지우는 것은 켤 때 한 번 더 묻는다 */
+/** 실험실: 기본 꺼짐 · 켜도 되돌릴 수 있는 것만. 데이터를 지우는 것은 켤 때 한 번 더 묻는다.
+ *  ⚙ 표시(시스템 설정 · 권한을 바꾸는 것)는 켤 때 경고 창(바꾸는 키 · 값, 생길 문제, 되돌리는 법)을 보여 주고 원래 값을 백업한다 */
 @Composable
 private fun LabsCard(ctx: MainActivity) {
     val p = LocalPal.current
     var askPrune by remember { mutableStateOf(false) }
+    var warn by remember { mutableStateOf<String?>(null) }        // "dnd" · "mobile"
+    var info by remember { mutableStateOf<Pair<String, String?>?>(null) }   // 알릴 글, 복사할 명령
+    // 권한 화면에서 돌아왔을 때 다시 그리도록
+    var tick by remember { mutableIntStateOf(0) }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
+    }
     NowCard("🧪 " + stringResource(R.string.labs)) {
         Surface(color = p.warn.copy(alpha = 0.14f), shape = CtlShape) {
             Text("⚠ " + stringResource(R.string.labs_warn), Modifier.padding(10.dp), fontSize = 13.sp, color = p.text)
@@ -377,6 +388,26 @@ private fun LabsCard(ctx: MainActivity) {
         Toggle(stringResource(R.string.lab_prune), Store.lab("autoPrune"), stringResource(R.string.lab_prune_d)) { on ->
             if (on) askPrune = true else Store.setLab("autoPrune", false)
         }
+        Toggle(stringResource(R.string.lab_lock), Store.lab("lockHide"), stringResource(R.string.lab_lock_d)) { Store.setLab("lockHide", it) }
+        Toggle(stringResource(R.string.lab_clear), Store.lab("clearAnswered"), stringResource(R.string.lab_clear_d)) { Store.setLab("clearAnswered", it) }
+        HorizontalDivider(Modifier.padding(vertical = 4.dp), color = p.border)
+        Text(stringResource(R.string.lab_sys_note), fontSize = 12.sp, color = p.sub)
+        key(tick) {
+            Toggle(stringResource(R.string.lab_dnd), Store.lab("dndAsk"), stringResource(R.string.lab_dnd_d)) { on ->
+                if (on) warn = "dnd" else if (SysLabs.dndOff(ctx)) info = ctx.getString(R.string.lab_dnd_revoke) to null
+            }
+            if (Store.lab("dndAsk") && !SysLabs.dndAccess(ctx)) NowButton("⚠ " + stringResource(R.string.lab_dnd_grant)) { SysLabs.openDndSettings(ctx) }
+            Toggle(stringResource(R.string.lab_mobile), Store.lab("mobileData"), stringResource(R.string.lab_mobile_d)) { on ->
+                if (!on) SysLabs.mobileOff(ctx)?.let { info = it to null }
+                else if (!SysLabs.canWriteSecure(ctx)) info = ctx.getString(R.string.lab_need_adb) to SysLabs.ADB_GRANT
+                else warn = "mobile"
+            }
+        }
+        NowButton(stringResource(R.string.revert_all), danger = true) {
+            val notes = SysLabs.revertAll(ctx); tick++
+            info = (listOf(ctx.getString(R.string.revert_done)) + notes).joinToString("\n\n") to null
+        }
+        Text(stringResource(R.string.revert_all_d), fontSize = 12.sp, color = p.sub)
     }
     if (askPrune) {
         val n = Store.history.count { it.ts < Store.pruneBefore() }
@@ -385,6 +416,31 @@ private fun LabsCard(ctx: MainActivity) {
             text = { Text(stringResource(R.string.lab_prune_q, n)) },
             confirmButton = { TextButton(onClick = { Store.setLab("autoPrune", true); Store.prune(); askPrune = false }) { Text(stringResource(R.string.turn_on), color = p.danger) } },
             dismissButton = { TextButton(onClick = { askPrune = false }) { Text(stringResource(R.string.cancel)) } })
+    }
+    warn?.let { w ->
+        val cur = if (w == "mobile") SysLabs.mobileNow(ctx) else null
+        AlertDialog(onDismissRequest = { warn = null },
+            title = { Text("⚠ " + stringResource(if (w == "dnd") R.string.lab_dnd else R.string.lab_mobile)) },
+            text = { Text(if (w == "dnd") stringResource(R.string.lab_dnd_warn) else stringResource(R.string.lab_mobile_warn, cur ?: "(null)", SysLabs.adbRestore(cur)),
+                Modifier.heightIn(max = 420.dp).then(Modifier.verticalScroll(rememberScrollState())), fontSize = 13.sp) },
+            confirmButton = { TextButton(onClick = {
+                warn = null
+                if (w == "dnd") SysLabs.dndOn(ctx) else SysLabs.mobileOn(ctx)?.let { info = it to null }
+                tick++
+            }) { Text(stringResource(R.string.understood_on), color = p.danger) } },
+            dismissButton = { TextButton(onClick = { warn = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+    info?.let { (msg, cmd) ->
+        AlertDialog(onDismissRequest = { info = null },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(msg, fontSize = 13.sp)
+                cmd?.let { Text(it, fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = p.sub) }
+            } },
+            confirmButton = { TextButton(onClick = { info = null }) { Text(stringResource(R.string.ok)) } },
+            dismissButton = cmd?.let { c -> { TextButton(onClick = {
+                ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("adb", c))
+                Toast.makeText(ctx, ctx.getString(R.string.copied), Toast.LENGTH_SHORT).show()
+            }) { Text(stringResource(R.string.copy_cmd)) } } })
     }
 }
 

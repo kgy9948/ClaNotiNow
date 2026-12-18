@@ -168,7 +168,20 @@ object Store {
         prune()
     }
 
-    val LABS = listOf("tts", "usageStatus", "nagAsk", "autoPrune")
+    val LABS = listOf("tts", "usageStatus", "nagAsk", "autoPrune", "dndAsk", "mobileData", "lockHide", "clearAnswered")
+
+    /** 실험실 시스템 튜닝의 원래 값 백업 (lab.bak.<이름>). 되돌리면 지운다 */
+    fun bak(name: String): String? = p.getString("lab.bak.$name", null)
+    fun setBak(name: String, v: String?) { p.edit().apply { if (v == null) remove("lab.bak.$name") else putString("lab.bak.$name", v) }.apply() }
+
+    /** 실험실 '답한 질문 알림 치우기': 세션마다 아직 열려 있는 질문 알림의 ts */
+    fun openAsk(session: String): Long = runCatching { JSONObject(p.getString("openAsk", "{}")!!).optLong(session, 0) }.getOrDefault(0)
+    fun setOpenAsk(session: String, ts: Long?) {
+        val j = runCatching { JSONObject(p.getString("openAsk", "{}")!!) }.getOrDefault(JSONObject())
+        if (ts == null) j.remove(session) else j.put(session, ts)
+        while (j.length() > 30) j.remove(j.keys().next())
+        p.edit().putString("openAsk", j.toString()).apply()
+    }
 
     fun saveTheme(t: String) { theme = t; p.edit().putString("theme", t).apply() }
 

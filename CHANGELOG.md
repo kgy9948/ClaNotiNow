@@ -1,5 +1,31 @@
 # 변경 기록 · Changelog
 
+## 1.4.0 (2026-12-18)
+
+### 실험실 2차 (폰 설정 맨 아래, 모두 기본 꺼짐)
+- 🧪 **잠금 화면에서 내용 숨기기**: 폰이 잠겨 있을 때 온 알림은 '새 알림'으로만 보이고, 잠금을 풀면 내용이 나타납니다.
+- 🧪 **답한 질문 알림 치우기**: 같은 세션에서 다음 알림이 오면 (Claude 가 다시 움직이면) 그 세션의 앞 질문 알림을 지우고 '다시 알리기'도 멈춥니다.
+- 🧪 ⚙ **질문은 방해 금지 모드도 뚫기** (시스템): 방해 금지 접근 권한으로 '질문 (방해 금지 무시)' 채널(ask_dnd)을 만들어 질문 · 권한 확인 알림이 폰의 방해 금지 중에도 울립니다. 끄면 채널을 지우고, 원래 권한이 없었으면 권한 화면을 열어 줍니다.
+- 🧪 ⚙ **모바일 데이터 항상 켜 두기** (시스템): Settings.Global `mobile_data_always_on` = 1 로 Wi-Fi 가 끊겨도 알림 연결이 바로 넘어갑니다. adb 로 WRITE_SECURE_SETTINGS 를 준 경우만 동작하고, 원래 값을 저장해 두었다가 끄면 정확히 되돌립니다.
+- ⚙ 기능은 켤 때 무엇을 바꾸는지 · 생길 수 있는 문제 · 되돌리는 법을 보여 주고 '이해했고 켭니다'를 눌러야 켜집니다.
+- **실험실 › 모두 되돌리기**: 실험 기능을 모두 끄고 바꾼 시스템 값 · 권한을 원래대로.
+
+### PC
+- 바뀐 기능 없음. 폰 앱과 같은 1.4.0 으로 맞췄습니다.
+
+---
+
+### Labs round 2 (bottom of phone settings, all off by default)
+- 🧪 **Hide content on the lock screen**: alerts that arrive while the phone is locked show only "New alert"; the content appears when you unlock.
+- 🧪 **Clear answered question alerts**: when the next alert from the same session arrives (Claude is moving again), its earlier question alert is removed and reminders stop.
+- 🧪 ⚙ **Questions break through Do Not Disturb** (system): with Do Not Disturb access, a "Questions (ignore Do Not Disturb)" channel (ask_dnd) lets question and permission alerts ring during Do Not Disturb. Turning it off deletes the channel and, if the app did not have the permission before, opens the permission screen.
+- 🧪 ⚙ **Keep mobile data always on** (system): sets Settings.Global `mobile_data_always_on` = 1 so alerts switch to mobile data right away when Wi-Fi drops. Works only if WRITE_SECURE_SETTINGS was granted with adb; the original value is saved and restored exactly when turned off.
+- ⚙ labs show what changes, possible problems and how to undo, and turn on only after "I understand, turn on".
+- **Labs › Revert all**: turns every lab off and restores the system values and permissions they changed.
+
+### PC
+- No feature changes; version aligned to 1.4.0 with the phone app.
+
 ## 1.3.0 (2026-12-18)
 
 ### 새 기능 (폰 앱)
