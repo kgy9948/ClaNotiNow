@@ -13,7 +13,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
-![Version](https://img.shields.io/badge/version-1.2.0-orange)
+![Version](https://img.shields.io/badge/version-1.3.0-orange)
 
 **[🌐 웹사이트](https://kgy9948.github.io/ClaNotiNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/ClaNotiNow/releases/latest)**
 
@@ -51,6 +51,10 @@ PC 에는 **ClaNotiNow.exe**, 폰에는 **ClaNotiNow 앱**을 설치하고 QR �
 | 🌗 **Now 앱과 같은 모양** | ReNow · DeckNow 와 같은 심플 라이트 · 심플 다크 (왼쪽 메뉴 · 카드 · 토글). 시스템 테마 따라가기 또는 고정, PC 와 폰 모두 |
 | 🪶 **가벼움** | PC 쪽은 상주 프로그램 없음 (Claude Code 가 부를 때만 0.5초 실행). 폰은 연결 하나만 유지 |
 | 🐞 **버그 리포트 · 문의 · 후원** | PC 설정 창에서 개인정보를 가린 로그 ZIP 과 요약 메일을 만들고, 이메일 · X · 후원으로 바로 갑니다 |
+| 🌙 **방해 금지 시간** | 폰 앱에서 시간대를 정하면 그 사이 알림은 소리 · 진동 없이 받아 목록에만 남김 (질문 · 권한 확인은 그대로 울리게 할 수 있음) |
+| 🔎 **알림 기록 거르기 · 검색** | 완료 · 질문 · 사용량 · 초기화로 거르고 글자로 찾기. 펼친 알림은 복사 · 공유 · 하나만 지우기 |
+| 🌐 **폰 앱 영어** | 폰 앱 화면이 기기 언어를 따라 한국어 · 영어로 (PC 가 보낸 요약 내용은 그대로) |
+| 🧪 **실험실** | 폰 설정 맨 아래: 알림 소리 내어 읽기 · 대기 표시에 사용량 · 답 안 한 질문 다시 알리기 · 오래된 알림 자동 지우기 (모두 기본 꺼짐) |
 
 <table><tr>
 <td><img src="docs/images/phone_app.png" width="300" alt="폰 앱"></td>
@@ -142,6 +146,8 @@ cd android; .\gradlew.bat assembleRelease
 - **Install, portable or DeckNow plugin**: pick how the PC side runs and switch any time without re-pairing the phone.
 - **Same look as the other Now apps**: the simple light and simple dark themes of ReNow and DeckNow (sidebar, cards, toggle switches), following the system theme or pinned, on the PC and the phone.
 - **Update check**: both the PC window and the phone app check the latest GitHub release once a day and can download and install it.
+- **Phone app (1.3.0)**: English UI (follows the device language), quiet hours (alerts arrive silently and stay in the list; questions can still ring), filter and search the alert list, copy · share · delete a single alert, bug report · email · X · support buttons.
+- **Labs** (phone, all off by default): read alerts aloud, usage in the waiting notification, remind unanswered questions every 5 minutes (up to 3 times), auto-delete alerts older than 7 days.
 - **DeckNow plugin**: also available in DeckNow → Settings → Labs → *Claude Code alerts (ClaNotiNow)*.
 
 Install: download `ClaNotiNow.exe` and the APK from [Releases](https://github.com/kgy9948/ClaNotiNow/releases/latest), click **Install hooks** on the PC, scan the QR with the phone app, then **Send test notification**.

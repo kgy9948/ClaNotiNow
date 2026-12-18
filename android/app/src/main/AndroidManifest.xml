@@ -10,6 +10,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- 업데이트: 받은 APK 로 Android 설치 화면 열기 (사용자가 '업데이트'를 눌러야 설치됨) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 실험실 '알림 소리 내어 읽기': Android 11+ 에서 TTS 엔진을 찾으려면 필요 -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
 
     <application
         android:name=".App"
@@ -48,6 +52,7 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".ResetReceiver" android:exported="false" />
+        <receiver android:name=".NagReceiver" android:exported="false" />
 
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
         <provider

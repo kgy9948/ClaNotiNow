@@ -7,12 +7,14 @@ import android.net.Uri
 import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.security.SecureRandom
+import java.util.Calendar
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 import javax.crypto.Cipher
@@ -47,9 +49,19 @@ data class Alert(val json: JSONObject) {
         append(body)
         how?.let { append("\n").append(it) }
         ask?.takeIf { it != body }?.let { append("\n\n❓ ").append(it) }
-        if (options.isNotEmpty()) append("\n   선택지: ").append(options.joinToString(" / "))
-        if (followups.isNotEmpty()) append("\n\n➕ 후속 작업 제안: ").append(followups.joinToString(", "))
+        if (options.isNotEmpty()) append("\n   ").append(Store.s(R.string.options, options.joinToString(" / ")))
+        if (followups.isNotEmpty()) append("\n\n").append(Store.s(R.string.followups, followups.joinToString(", ")))
     }.trim()
+
+    /** 복사 · 공유용 전문: 펼친 글 + 수정한 파일 + 마지막 답변 */
+    fun fullText(): String = buildString {
+        append(title).append("\n\n").append(expanded())
+        if (files.isNotEmpty()) append("\n\n").append(Store.s(R.string.files, files.joinToString(", ")))
+        detail?.let { append("\n\n").append(it) }
+    }.trim()
+
+    /** 기록 거르기 묶음: done · ask · usage · reset */
+    val group get() = when (kind) { "ask", "input" -> "ask"; "usage" -> "usage"; "reset" -> "reset"; else -> "done" }
 }
 
 private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotEmpty() }
@@ -90,6 +102,9 @@ object Crypto {
 /** 설정 · 기록 (SharedPreferences). Compose 화면이 바로 따라오도록 상태 값으로도 둔다 */
 object Store {
     private lateinit var p: SharedPreferences
+    /** 서비스 · 알림처럼 화면 밖에서 쓰는 문구 (기기 언어에 맞춘 values / values-ko) */
+    lateinit var app: Context; private set
+    fun s(id: Int, vararg a: Any): String = app.getString(id, *a)
     var server by mutableStateOf(""); private set
     var topic by mutableStateOf(""); private set
     var pcName by mutableStateOf(""); private set
@@ -110,15 +125,50 @@ object Store {
         set(v) { p.edit().putString("lastId", v).apply() }
     val pairedAt get() = p.getLong("pairedAt", 0)
 
+    /** 방해 금지 시간: 분 단위 (0..1439). from == to 이면 꺼진 것과 같음 */
+    var quiet by mutableStateOf(false); private set
+    var quietFrom by mutableStateOf(23 * 60); private set
+    var quietTo by mutableStateOf(7 * 60); private set
+    var quietAllowAsk by mutableStateOf(true); private set
+
+    fun saveQuiet(on: Boolean = quiet, from: Int = quietFrom, to: Int = quietTo, allowAsk: Boolean = quietAllowAsk) {
+        quiet = on; quietFrom = from; quietTo = to; quietAllowAsk = allowAsk
+        p.edit().putBoolean("quiet", on).putInt("quietFrom", from).putInt("quietTo", to).putBoolean("quietAllowAsk", allowAsk).apply()
+    }
+
+    /** 지금 방해 금지 시간인지 */
+    fun quietNow(now: Calendar = Calendar.getInstance()): Boolean {
+        if (!quiet || quietFrom == quietTo) return false
+        val m = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        return if (quietFrom < quietTo) m in quietFrom until quietTo else m >= quietFrom || m < quietTo
+    }
+
+    /** 실험실: 설정 키 lab.<이름>, 기본 꺼짐 */
+    val labs = mutableStateMapOf<String, Boolean>()
+    fun lab(name: String): Boolean = labs[name] ?: false
+    fun setLab(name: String, on: Boolean) { labs[name] = on; p.edit().putBoolean("lab.$name", on).apply() }
+
+    /** 앱을 마지막으로 본 시각 (답 안 한 질문 다시 알리기에서 씀) */
+    var lastSeen: Long
+        get() = p.getLong("lastSeen", 0)
+        set(v) { p.edit().putLong("lastSeen", v).apply() }
+
     fun init(ctx: Context) {
+        app = ctx.applicationContext
         p = ctx.getSharedPreferences("clanotinow", Context.MODE_PRIVATE)
+        quiet = p.getBoolean("quiet", false); quietFrom = p.getInt("quietFrom", 23 * 60); quietTo = p.getInt("quietTo", 7 * 60)
+        quietAllowAsk = p.getBoolean("quietAllowAsk", true)
+        for (k in LABS) labs[k] = p.getBoolean("lab.$k", false)
         server = p.getString("server", "") ?: ""; topic = p.getString("topic", "") ?: ""; pcName = p.getString("pc", "") ?: ""
         resetFive = p.getBoolean("resetFive", true); resetWeek = p.getBoolean("resetWeek", true)
         theme = p.getString("theme", "system") ?: "system"
         usage = p.getString("usage", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         history.clear()
         runCatching { JSONArray(p.getString("history", "[]")).let { a -> for (i in 0 until a.length()) history.add(Alert(a.getJSONObject(i))) } }
+        prune()
     }
+
+    val LABS = listOf("tts", "usageStatus", "nagAsk", "autoPrune")
 
     fun saveTheme(t: String) { theme = t; p.edit().putString("theme", t).apply() }
 
@@ -126,13 +176,13 @@ object Store {
 
     /** 페어링 코드: clanotinow://pair?v=1&s=<서버>&t=<토픽>&k=<키>&n=<PC 이름> */
     fun pair(code: String): String? {
-        val u = runCatching { Uri.parse(code.trim()) }.getOrNull() ?: return "코드를 읽지 못했습니다"
-        if (u.scheme != "clanotinow" || u.host != "pair") return "ClaNotiNow 페어링 코드가 아닙니다"
-        val s = u.getQueryParameter("s") ?: return "서버 주소가 없습니다"
-        val t = u.getQueryParameter("t") ?: return "토픽이 없습니다"
-        val k = u.getQueryParameter("k") ?: return "키가 없습니다"
-        if (runCatching { Crypto.b64(k) }.getOrNull()?.size != 32) return "키 형식이 맞지 않습니다"
-        if (!s.startsWith("https://") && !s.startsWith("http://")) return "서버 주소 형식이 맞지 않습니다"
+        val u = runCatching { Uri.parse(code.trim()) }.getOrNull() ?: return s(R.string.pe_read)
+        if (u.scheme != "clanotinow" || u.host != "pair") return s(R.string.pe_not)
+        val s = u.getQueryParameter("s") ?: return s(R.string.pe_server)
+        val t = u.getQueryParameter("t") ?: return s(R.string.pe_topic)
+        val k = u.getQueryParameter("k") ?: return s(R.string.pe_key)
+        if (runCatching { Crypto.b64(k) }.getOrNull()?.size != 32) return s(R.string.pe_keyfmt)
+        if (!s.startsWith("https://") && !s.startsWith("http://")) return s(R.string.pe_serverfmt)
         p.edit().putString("server", s.trimEnd('/')).putString("topic", t).putString("key", k).putString("pc", u.getQueryParameter("n") ?: "PC")
             .putLong("pairedAt", System.currentTimeMillis() / 1000).remove("lastId").apply()
         server = s.trimEnd('/'); topic = t; pcName = u.getQueryParameter("n") ?: "PC"
@@ -147,8 +197,21 @@ object Store {
     fun add(a: Alert) {
         history.add(0, a)
         while (history.size > 100) history.removeAt(history.size - 1)
-        p.edit().putString("history", JSONArray(history.map { it.json }).toString()).apply()
+        if (!prune()) saveHistory()
     }
+
+    private fun saveHistory() = p.edit().putString("history", JSONArray(history.map { it.json }).toString()).apply()
+
+    fun remove(a: Alert) { if (history.remove(a)) saveHistory() }
+
+    /** 실험실 '오래된 알림 자동 지우기'가 켜져 있으면 7일 지난 기록을 지운다. 지웠으면 true */
+    fun prune(): Boolean {
+        if (!lab("autoPrune")) return false
+        val old = history.filter { it.ts < pruneBefore() }
+        if (old.isEmpty()) return false
+        history.removeAll(old.toSet()); saveHistory(); return true
+    }
+    fun pruneBefore() = System.currentTimeMillis() - 7 * 86_400_000L
 
     fun clearHistory() { history.clear(); p.edit().putString("history", "[]").apply() }
 

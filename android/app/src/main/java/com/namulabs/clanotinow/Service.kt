@@ -39,11 +39,8 @@ class ListenService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val n = NotificationCompat.Builder(this, Notifier.CH_SERVICE)
-            .setSmallIcon(R.drawable.ic_stat).setContentTitle("ClaNotiNow 대기 중")
-            .setContentText(if (Store.pcName.isNotEmpty()) "${Store.pcName} 의 Claude Code 알림을 기다립니다" else "PC 와 연결해 주세요")
-            .setOngoing(true).setPriority(NotificationCompat.PRIORITY_MIN)
-            .setContentIntent(Notifier.openApp(this)).build()
+        val n = Notifier.ongoing(this)
+        running = true
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, n)
         if (!Store.paired) { stopSelf(); return START_NOT_STICKY }
         restart()
@@ -67,11 +64,11 @@ class ListenService : Service() {
             try {
                 val since = Store.lastId ?: Store.pairedAt.toString()
                 val req = Request.Builder().url("${Store.server}/${Store.topic}/json?since=$since").header("User-Agent", "ClaNotiNow-Android/" + UpdateCheck.current(this)).build()
-                Store.status = "연결 중…"
+                Store.status = Store.s(R.string.st_connecting)
                 val c = http.newCall(req); call = c
                 c.execute().use { res ->
                     if (!res.isSuccessful) throw java.io.IOException("HTTP ${res.code}")
-                    Store.connected = true; Store.status = "연결됨"; wait = 2_000L
+                    Store.connected = true; Store.status = Store.s(R.string.st_ok); wait = 2_000L
                     val src = res.body!!.source()
                     while (currentCoroutineContext().isActive) {
                         val line = src.readUtf8Line() ?: break
@@ -80,7 +77,7 @@ class ListenService : Service() {
                     }
                 }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { Store.status = "다시 연결 대기 (${e.javaClass.simpleName})" }
+            catch (e: Exception) { Store.status = Store.s(R.string.st_retry, e.javaClass.simpleName) }
             Store.connected = false
             delay(wait); wait = (wait * 2).coerceAtMost(60_000L)
         }
@@ -101,10 +98,16 @@ class ListenService : Service() {
         call?.cancel(); scope.cancel()
         netCb?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
         Store.connected = false
+        running = false
         super.onDestroy()
     }
 
     companion object {
+        @Volatile var running = false
+        /** 대기 알림 다시 그리기 (실험실 '대기 표시에 사용량'을 바꿨거나 사용량이 새로 왔을 때) */
+        fun refresh(ctx: Context) {
+            if (running) runCatching { NotificationManagerCompat.from(ctx).notify(1, Notifier.ongoing(ctx)) }
+        }
         fun start(ctx: Context) {
             if (!Store.paired) return
             runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, ListenService::class.java)) }
@@ -122,13 +125,32 @@ object Notifier {
 
     fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
+        fun ch(id: String, name: Int, imp: Int, desc: Int) = NotificationChannel(id, ctx.getString(name), imp).apply { description = ctx.getString(desc) }
         nm.createNotificationChannels(listOf(
-            NotificationChannel(CH_DONE, "작업 완료", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Claude 가 일을 마쳤을 때" },
-            NotificationChannel(CH_ASK, "답 · 확인이 필요함", NotificationManager.IMPORTANCE_HIGH).apply { description = "Claude 가 질문하거나 권한 확인을 기다릴 때" },
-            NotificationChannel(CH_USAGE, "사용량 경고", NotificationManager.IMPORTANCE_HIGH).apply { description = "5시간 · 주간 사용량이 80 · 90 · 99 · 100% 를 넘을 때" },
-            NotificationChannel(CH_RESET, "사용량 초기화", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "5시간 · 주간 사용량이 초기화될 때" },
-            NotificationChannel(CH_SERVICE, "대기 중 표시", NotificationManager.IMPORTANCE_MIN).apply { description = "알림을 기다리는 동안 보이는 표시 (꺼도 됨)"; setShowBadge(false) },
+            ch(CH_DONE, R.string.ch_done, NotificationManager.IMPORTANCE_DEFAULT, R.string.ch_done_d),
+            ch(CH_ASK, R.string.ch_ask, NotificationManager.IMPORTANCE_HIGH, R.string.ch_ask_d),
+            ch(CH_USAGE, R.string.ch_usage, NotificationManager.IMPORTANCE_HIGH, R.string.ch_usage_d),
+            ch(CH_RESET, R.string.ch_reset, NotificationManager.IMPORTANCE_DEFAULT, R.string.ch_reset_d),
+            ch(CH_SERVICE, R.string.ch_service, NotificationManager.IMPORTANCE_MIN, R.string.ch_service_d).apply { setShowBadge(false) },
         ))
+    }
+
+    /** 늘 떠 있는 대기 알림. 실험실 '대기 표시에 사용량'이 켜져 있으면 사용량 % 를 제목 옆에 */
+    fun ongoing(ctx: Context): Notification {
+        val text = if (Store.pcName.isNotEmpty()) ctx.getString(R.string.svc_text, Store.pcName) else ctx.getString(R.string.svc_unpaired)
+        val usage = if (Store.lab("usageStatus")) usageShort(ctx) else null
+        return NotificationCompat.Builder(ctx, CH_SERVICE)
+            .setSmallIcon(R.drawable.ic_stat).setContentTitle(ctx.getString(R.string.svc_title) + (usage?.let { " · $it" } ?: ""))
+            .setContentText(text).setOngoing(true).setOnlyAlertOnce(true).setPriority(NotificationCompat.PRIORITY_MIN)
+            .setContentIntent(openApp(ctx)).build()
+    }
+
+    /** "5시간 75% · 주간 40%" (초기화 시각이 지난 값은 0%) */
+    fun usageShort(ctx: Context): String? {
+        val u = Store.usage ?: return null
+        val now = System.currentTimeMillis() / 1000
+        fun pct(k: String): Int { val w = u.optJSONObject(k) ?: return 0; val r = w.optLong("reset"); return if (r in 1..now) 0 else w.optDouble("pct", 0.0).toInt() }
+        return ctx.getString(R.string.usage_short, pct("five"), pct("week"))
     }
 
     fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(ctx, 0,
@@ -136,31 +158,49 @@ object Notifier {
 
     /** PC 에서 온 알림 처리: 기록 · 알림 · 사용량 갱신과 초기화 알람 */
     fun receive(ctx: Context, a: Alert) {
-        a.usage?.let { Store.saveUsage(it); ResetAlarm.schedule(ctx) }
+        a.usage?.let { Store.saveUsage(it); ResetAlarm.schedule(ctx); ListenService.refresh(ctx) }
         if (a.kind == "sync") return
         Store.add(a)
         val ch = when (a.kind) { "ask", "input" -> CH_ASK; "usage" -> CH_USAGE; else -> CH_DONE }
-        show(ctx, ch, a.title, a.body, a.expanded(), (a.ts % Int.MAX_VALUE).toInt())
+        val silent = silentFor(ch)
+        show(ctx, ch, a.title, a.body, a.expanded(), notifId(a), silent)
+        if (!silent && Store.lab("tts")) Speaker.say(ctx, a.title)
+        if (ch == CH_ASK && Store.lab("nagAsk")) Nag.schedule(ctx, a.ts, 1, System.currentTimeMillis())
     }
 
-    fun show(ctx: Context, ch: String, title: String, text: String, big: String, id: Int) {
+    fun notifId(a: Alert) = (a.ts % Int.MAX_VALUE).toInt()
+
+    /** 방해 금지 시간이면 조용히 (질문 · 권한 확인은 설정에 따라 그대로 울림) */
+    fun silentFor(ch: String) = Store.quietNow() && !(ch == CH_ASK && Store.quietAllowAsk)
+
+    fun show(ctx: Context, ch: String, title: String, text: String, big: String, id: Int, silent: Boolean = false) {
         val n: Notification = NotificationCompat.Builder(ctx, ch)
             .setSmallIcon(R.drawable.ic_stat).setColor(0xFF2E8B57.toInt())
             .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setAutoCancel(true).setContentIntent(openApp(ctx))
-            .setPriority(if (ch == CH_ASK || ch == CH_USAGE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setSilent(silent)
+            .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else if (ch == CH_ASK || ch == CH_USAGE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .build()
         runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }
     }
 
+    /** 실험실 '답 안 한 질문 다시 알리기': 같은 알림 번호로 다시 띄움 */
+    fun nag(ctx: Context, a: Alert) {
+        if (silentFor(CH_ASK)) return
+        val title = ctx.getString(R.string.nag_prefix, a.title)
+        show(ctx, CH_ASK, title, a.body, a.expanded(), notifId(a))
+        if (Store.lab("tts")) Speaker.say(ctx, title)
+    }
+
     fun showReset(ctx: Context, which: String) {
         val week = which == "week"
-        val title = if (week) "🎉 주간 사용량 완전 초기화" else "🔄 5시간 사용량 초기화"
-        val text = if (week) "이번 주 한도가 새로 시작되었습니다. Claude 를 다시 마음껏 쓸 수 있어요." else "5시간 한도가 다시 채워졌습니다."
+        val title = ctx.getString(if (week) R.string.reset_w_title else R.string.reset_5_title)
+        val text = ctx.getString(if (week) R.string.reset_w_text else R.string.reset_5_text)
         val a = Alert(JSONObject().put("kind", "reset").put("title", title).put("body", text).put("ts", System.currentTimeMillis()))
         Store.add(a)
-        show(ctx, CH_RESET, title, text, text, if (week) 902 else 901)
+        ListenService.refresh(ctx)
+        show(ctx, CH_RESET, title, text, text, if (week) 902 else 901, silentFor(CH_RESET))
     }
 }
 
@@ -181,7 +221,7 @@ object ResetAlarm {
         }
     }
 
-    fun fmt(sec: Long): String = SimpleDateFormat("M/d (E) a h:mm", Locale.KOREA).format(Date(sec * 1000))
+    fun fmt(sec: Long): String = SimpleDateFormat("M/d (E) a h:mm", Locale.getDefault()).format(Date(sec * 1000))
 }
 
 class ResetReceiver : BroadcastReceiver() {
@@ -199,5 +239,68 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         ListenService.start(ctx)
         ResetAlarm.schedule(ctx)
+    }
+}
+
+/**
+ * 실험실 '답 안 한 질문 다시 알리기': 질문 알림 뒤 5분마다 (최대 3번) 다시 울린다.
+ * 그 사이 앱을 열었거나(lastSeen), 기록에서 지웠거나, 실험 기능을 껐으면 멈춘다.
+ */
+object Nag {
+    private const val GAP = 5 * 60_000L
+    const val MAX = 3
+
+    /** since: 폰이 질문을 받은 시각 (PC 와 폰 시계가 달라도 '그 뒤에 앱을 열었나'를 바로 비교하려고) */
+    fun schedule(ctx: Context, ts: Long, n: Int, since: Long) {
+        val pi = PendingIntent.getBroadcast(ctx, (ts % 1_000_000).toInt() + 1000,
+            Intent(ctx, NagReceiver::class.java).putExtra("ts", ts).putExtra("n", n).putExtra("since", since), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        ctx.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + GAP, pi)
+    }
+}
+
+class NagReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val ts = intent.getLongExtra("ts", 0); val n = intent.getIntExtra("n", 1); val since = intent.getLongExtra("since", 0)
+        if (!Store.lab("nagAsk") || Store.lastSeen >= since || MainActivity.visible) return
+        val a = Store.history.firstOrNull { it.ts == ts && it.group == "ask" } ?: return
+        Notifier.nag(ctx, a)
+        if (n < Nag.MAX) Nag.schedule(ctx, ts, n + 1, since)
+    }
+}
+
+/** 실험실 '알림 소리 내어 읽기': TextToSpeech 를 필요할 때만 켜고, 1분 동안 말할 게 없으면 끈다 */
+object Speaker {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private var ready = false
+    private val pending = mutableListOf<String>()
+    private val shutdown = Runnable { tts?.shutdown(); tts = null; ready = false }
+
+    fun say(ctx: Context, text: String) {
+        // 그림 문자는 읽지 않음
+        val t = text.replace(Regex("[\\p{So}\\p{Sk}\\p{Cs}\\uFE0F\\u200D]"), "").trim()
+        if (t.isEmpty()) return
+        val am = ctx.getSystemService(android.media.AudioManager::class.java)
+        if (am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) return   // 무음 · 진동 모드면 말하지 않음
+        val app = ctx.applicationContext
+        main.post {
+            main.removeCallbacks(shutdown)
+            val e = tts
+            if (e != null && ready) { speak(e, t); return@post }
+            pending += t
+            if (e == null) tts = android.speech.tts.TextToSpeech(app) { st ->
+                val engine = tts
+                ready = st == android.speech.tts.TextToSpeech.SUCCESS && engine != null
+                if (ready) { pending.forEach { speak(engine!!, it) } } else { engine?.shutdown(); tts = null }
+                pending.clear()
+            }
+        }
+    }
+
+    private fun speak(e: android.speech.tts.TextToSpeech, t: String) {
+        runCatching { e.language = if (t.any { it in '\uAC00'..'\uD7A3' }) Locale.KOREAN else Locale.getDefault() }
+        val b = android.os.Bundle().apply { putInt(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_NOTIFICATION) }
+        e.speak(t, android.speech.tts.TextToSpeech.QUEUE_ADD, b, "cn" + System.nanoTime())
+        main.removeCallbacks(shutdown); main.postDelayed(shutdown, 60_000)
     }
 }

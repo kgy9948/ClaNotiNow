@@ -2,7 +2,10 @@ package com.namulabs.clanotinow
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.TimePickerDialog
+import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -21,6 +24,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -101,6 +107,7 @@ private fun NowCard(title: String? = null, sub: String? = null, modifier: Modifi
     }
 }
 
+
 class MainActivity : ComponentActivity() {
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -131,6 +138,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // 앱을 보고 있는 동안 · 본 뒤에는 '답 안 한 질문 다시 알리기'를 멈춘다
+    override fun onResume() { super.onResume(); visible = true; Store.lastSeen = System.currentTimeMillis() }
+    override fun onPause() { visible = false; Store.lastSeen = System.currentTimeMillis(); super.onPause() }
+
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleLink(intent) }
 
     private fun handleLink(i: Intent?) {
@@ -141,18 +152,29 @@ class MainActivity : ComponentActivity() {
     fun pairWith(code: String) {
         val err = Store.pair(code)
         if (err != null) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); return }
-        Toast.makeText(this, "${Store.pcName} 와 연결했습니다", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.paired_with, Store.pcName), Toast.LENGTH_SHORT).show()
         ListenService.stop(this); ListenService.start(this)
     }
+
+    companion object { @Volatile var visible = false }
 }
+
+private val FILTERS = listOf("all" to R.string.f_all, "done" to R.string.f_done, "ask" to R.string.f_ask, "usage" to R.string.f_usage, "reset" to R.string.f_reset)
 
 @Composable
 private fun Screen() {
     val ctx = LocalContext.current as MainActivity
     val scope = rememberCoroutineScope()
     var showSettings by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("all") }
+    var query by remember { mutableStateOf("") }
+    var askClear by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { UpdateCheck.autoCheck(ctx) }
     val p = LocalPal.current
+    val shown = Store.history.filter { a ->
+        (filter == "all" || a.group == filter) &&
+            (query.isBlank() || listOf(a.title, a.body, a.ask ?: "", a.detail ?: "", a.files.joinToString(" ")).any { it.contains(query.trim(), ignoreCase = true) })
+    }
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -164,11 +186,11 @@ private fun Screen() {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text("ClaNotiNow", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.text)
-                    Text("Claude Code 완료 알림 · v${UpdateCheck.current(ctx)}", fontSize = 13.sp, color = p.sub)
+                    Text(stringResource(R.string.app_tagline, UpdateCheck.current(ctx)), fontSize = 13.sp, color = p.sub)
                 }
                 FilledTonalIconButton(onClick = { showSettings = !showSettings }, shape = CtlShape,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = if (showSettings) p.selBg else p.surface2, contentColor = if (showSettings) p.selText else p.text)) {
-                    Icon(Icons.Filled.Settings, "설정")
+                    Icon(Icons.Filled.Settings, stringResource(R.string.settings))
                 }
             }
         }
@@ -178,28 +200,47 @@ private fun Screen() {
         if (showSettings || !Store.paired) item { SettingsCard(ctx, scope) }
         item {
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("받은 알림", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = p.text, modifier = Modifier.weight(1f))
-                if (Store.history.isNotEmpty()) TextButton(onClick = { Store.clearHistory() }) { Text("모두 지우기") }
+                Text(stringResource(R.string.received), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = p.text, modifier = Modifier.weight(1f))
+                if (Store.history.isNotEmpty()) TextButton(onClick = { askClear = true }) { Text(stringResource(R.string.clear_all)) }
             }
         }
         if (Store.history.isEmpty()) item {
-            NowCard { Text("아직 없습니다. PC 의 ClaNotiNow 창에서 '테스트 알림 보내기'를 눌러 보세요.", color = p.sub, fontSize = 14.sp) }
+            NowCard { Text(stringResource(R.string.empty_history), color = p.sub, fontSize = 14.sp) }
+        } else item {
+            // 기록 거르기 · 검색
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((k, label) in FILTERS) FilterChip(selected = filter == k, onClick = { filter = k }, label = { Text(stringResource(label)) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = p.selBg, selectedLabelColor = p.selText))
+                }
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CtlShape,
+                    placeholder = { Text(stringResource(R.string.search_hint)) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.cancel)) } })
+            }
         }
-        items(Store.history, key = { it.ts.toString() + it.title }) { AlertCard(it) }
+        if (Store.history.isNotEmpty() && shown.isEmpty()) item {
+            NowCard { Text(stringResource(R.string.no_match), color = p.sub, fontSize = 14.sp) }
+        }
+        items(shown, key = { it.ts.toString() + it.title }) { AlertCard(ctx, it) }
     }
+    if (askClear) AlertDialog(onDismissRequest = { askClear = false },
+        text = { Text(stringResource(R.string.clear_all_q, Store.history.size)) },
+        confirmButton = { TextButton(onClick = { Store.clearHistory(); askClear = false }) { Text(stringResource(R.string.delete), color = p.danger) } },
+        dismissButton = { TextButton(onClick = { askClear = false }) { Text(stringResource(R.string.cancel)) } })
 }
 
 @Composable
 private fun StatusCard(ctx: MainActivity) {
     val p = LocalPal.current
-    if (!Store.paired) NowCard("PC 와 연결해 주세요", "PC 에서 ClaNotiNow 를 열고 '폰 연결'의 QR 코드를 찍습니다.") { PairButtons(ctx) }
+    if (!Store.paired) NowCard(stringResource(R.string.connect_title), stringResource(R.string.connect_sub)) { PairButtons(ctx) }
     else NowCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).clip(CircleShape).background(if (Store.connected) p.good else p.warn))
             Spacer(Modifier.width(10.dp))
-            Text(if (Store.connected) "연결됨 · 알림을 기다리는 중" else Store.status.ifEmpty { "연결 준비 중" }, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = p.text)
+            Text(if (Store.connected) stringResource(R.string.st_connected) else Store.status.ifEmpty { stringResource(R.string.st_preparing) }, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = p.text)
         }
-        Text("PC: ${Store.pcName}", fontSize = 14.sp, color = p.sub)
+        Text(stringResource(R.string.pc_label, Store.pcName), fontSize = 14.sp, color = p.sub)
+        if (Store.quietNow()) Text("🌙 " + stringResource(R.string.quiet_now), fontSize = 13.sp, color = p.sub)
     }
 }
 
@@ -210,11 +251,11 @@ private fun PairButtons(ctx: MainActivity) {
             val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
             GmsBarcodeScanning.getClient(ctx, opts).startScan()
                 .addOnSuccessListener { b -> b.rawValue?.let { ctx.pairWith(it) } }
-                .addOnFailureListener { Toast.makeText(ctx, "QR 스캐너를 열지 못했습니다. '코드 붙여넣기'를 쓰세요. (${it.message})", Toast.LENGTH_LONG).show() }
-        }, shape = CtlShape) { Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); Text("QR 찍기", fontWeight = FontWeight.Bold) }
-        NowButton("코드 붙여넣기") {
+                .addOnFailureListener { Toast.makeText(ctx, ctx.getString(R.string.qr_fail, it.message ?: ""), Toast.LENGTH_LONG).show() }
+        }, shape = CtlShape) { Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.qr_scan), fontWeight = FontWeight.Bold) }
+        NowButton(stringResource(R.string.paste_code)) {
             val clip = ctx.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
-            if (clip.isNullOrBlank()) Toast.makeText(ctx, "클립보드가 비어 있습니다. PC 창에서 '코드 복사'를 누르세요.", Toast.LENGTH_LONG).show() else ctx.pairWith(clip)
+            if (clip.isNullOrBlank()) Toast.makeText(ctx, ctx.getString(R.string.clip_empty), Toast.LENGTH_LONG).show() else ctx.pairWith(clip)
         }
     }
 }
@@ -222,30 +263,40 @@ private fun PairButtons(ctx: MainActivity) {
 @Composable
 private fun UsageCard() {
     val p = LocalPal.current
+    val ctx = LocalContext.current
     val u = Store.usage
     if (u == null) {
-        NowCard("Claude 사용량") {
-            Text("아직 받은 적 없음. PC 에서 터미널의 claude 를 쓰면 5시간 · 주간 사용량이 여기에 나옵니다.", fontSize = 13.sp, color = p.sub)
+        NowCard(stringResource(R.string.usage_title)) {
+            Text(stringResource(R.string.usage_none), fontSize = 13.sp, color = p.sub)
         }
         return
     }
     val now = System.currentTimeMillis() / 1000
-    NowCard("Claude 사용량") {
-        for ((k, label) in listOf("five" to "5시간", "week" to "주간")) {
+    NowCard(stringResource(R.string.usage_title)) {
+        for ((k, label) in listOf("five" to R.string.five_h, "week" to R.string.week)) {
             val w = u.optJSONObject(k) ?: continue
             val reset = w.optLong("reset")
             val gone = reset in 1..now
             val pct = if (gone) 0f else w.optDouble("pct", 0.0).toFloat()
             val color = when { pct >= 90 -> p.danger; pct >= 80 -> p.warn; else -> p.accent }
             val left = (reset - now).coerceAtLeast(0)
-            val leftText = if (gone) "초기화됨" else if (reset <= 0) "" else "초기화까지 " + (if (left >= 86400) "${left / 86400}일 ${left % 86400 / 3600}시간" else if (left >= 3600) "${left / 3600}시간 ${left % 3600 / 60}분" else "${left / 60}분") + " (${ResetAlarm.fmt(reset)})"
-            Row { Text("$label  ${pct.toInt()}%", Modifier.weight(1f), fontSize = 14.sp, color = p.text); Text(leftText, fontSize = 12.sp, color = p.sub) }
+            val dur = if (left >= 86400) ctx.getString(R.string.dur_dh, (left / 86400).toInt(), (left % 86400 / 3600).toInt())
+                else if (left >= 3600) ctx.getString(R.string.dur_hm, (left / 3600).toInt(), (left % 3600 / 60).toInt())
+                else ctx.getString(R.string.dur_m, (left / 60).toInt())
+            val leftText = if (gone) stringResource(R.string.reset_done) else if (reset <= 0) "" else ctx.getString(R.string.reset_in, dur, ResetAlarm.fmt(reset))
+            Row { Text("${stringResource(label)}  ${pct.toInt()}%", Modifier.weight(1f), fontSize = 14.sp, color = p.text); Text(leftText, fontSize = 12.sp, color = p.sub) }
             LinearProgressIndicator(progress = { (pct / 100f).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                 color = color, trackColor = color.copy(alpha = if (p.dark) 0.24f else 0.16f), gapSize = 0.dp, drawStopIndicator = {})
             Spacer(Modifier.height(2.dp))
         }
-        Text("${SimpleDateFormat("M/d HH:mm", Locale.KOREA).format(Date(u.optLong("at") * 1000))} 기준 · 80 · 90 · 99 · 100% 에서 경고", fontSize = 12.sp, color = p.sub)
+        Text(stringResource(R.string.usage_at, SimpleDateFormat("M/d HH:mm", Locale.getDefault()).format(Date(u.optLong("at") * 1000))), fontSize = 12.sp, color = p.sub)
     }
+}
+
+private fun hm(m: Int) = String.format(Locale.ROOT, "%02d:%02d", m / 60, m % 60)
+
+private fun pickTime(ctx: Context, minutes: Int, done: (Int) -> Unit) {
+    TimePickerDialog(ctx, { _, h, m -> done(h * 60 + m) }, minutes / 60, minutes % 60, android.text.format.DateFormat.is24HourFormat(ctx)).show()
 }
 
 @SuppressLint("BatteryLife")
@@ -253,46 +304,142 @@ private fun UsageCard() {
 private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineScope) {
     val p = LocalPal.current
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("설정", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.text, modifier = Modifier.padding(top = 6.dp))
-        NowCard("알림") {
-            Toggle("5시간 사용량 초기화 알림", Store.resetFive, "5시간 창이 다시 채워지는 시각에 알림") { Store.resetFive = it; Store.saveToggles(); ResetAlarm.schedule(ctx) }
-            Toggle("주간 사용량 완전 초기화 알림", Store.resetWeek, "주간 사용량이 0 으로 돌아가는 시각에 알림") { Store.resetWeek = it; Store.saveToggles(); ResetAlarm.schedule(ctx) }
-            Text("사용량 경고(80 · 90 · 99 · 100%)와 작업 알림 규칙은 PC 의 ClaNotiNow 창에서 고릅니다.", fontSize = 12.sp, color = p.sub)
+        Text(stringResource(R.string.settings), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.text, modifier = Modifier.padding(top = 6.dp))
+        NowCard(stringResource(R.string.card_alerts)) {
+            Toggle(stringResource(R.string.reset5), Store.resetFive, stringResource(R.string.reset5_d)) { Store.resetFive = it; Store.saveToggles(); ResetAlarm.schedule(ctx) }
+            Toggle(stringResource(R.string.resetw), Store.resetWeek, stringResource(R.string.resetw_d)) { Store.resetWeek = it; Store.saveToggles(); ResetAlarm.schedule(ctx) }
+            Text(stringResource(R.string.alerts_pc_note), fontSize = 12.sp, color = p.sub)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = p.border)
+            // 방해 금지 시간: 알림은 받아서 목록에 남기되 소리 · 진동 없이
+            Toggle("🌙 " + stringResource(R.string.quiet), Store.quiet, stringResource(R.string.quiet_d, hm(Store.quietFrom), hm(Store.quietTo))) { Store.saveQuiet(on = it) }
+            if (Store.quiet) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NowButton(stringResource(R.string.quiet_from, hm(Store.quietFrom))) { pickTime(ctx, Store.quietFrom) { Store.saveQuiet(from = it) } }
+                    NowButton(stringResource(R.string.quiet_to, hm(Store.quietTo))) { pickTime(ctx, Store.quietTo) { Store.saveQuiet(to = it) } }
+                }
+                Toggle(stringResource(R.string.quiet_ask), Store.quietAllowAsk) { Store.saveQuiet(allowAsk = it) }
+            }
+            NowButton(stringResource(R.string.channel_btn)) {
+                runCatching { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
+            }
             val pm = ctx.getSystemService(PowerManager::class.java)
             if (!pm.isIgnoringBatteryOptimizations(ctx.packageName)) {
                 Spacer(Modifier.height(4.dp))
-                Text("알림이 늦게 오면 배터리 최적화에서 빼 주세요.", fontSize = 13.sp, color = p.text)
-                NowButton("배터리 최적화 제외") {
+                Text(stringResource(R.string.battery_note), fontSize = 13.sp, color = p.text)
+                NowButton(stringResource(R.string.battery_btn)) {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
                 }
             }
         }
-        NowCard("테마", "ReNow · DeckNow 와 같은 심플 라이트 · 심플 다크") {
+        NowCard(stringResource(R.string.theme), stringResource(R.string.theme_sub)) {
             val sysDark = (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            Toggle("이 기기의 밝은/어두운 모드 따라가기 (자동)", Store.theme == "system", "지금 기기: " + if (sysDark) "어두움" else "밝음") { on ->
+            Toggle(stringResource(R.string.theme_follow), Store.theme == "system", stringResource(R.string.theme_now, stringResource(if (sysDark) R.string.dark_word else R.string.light_word))) { on ->
                 Store.saveTheme(if (on) "system" else if (p.dark) "dark" else "light")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
-                ThemeTile("심플 라이트", SimpleLight, !p.dark, Modifier.weight(1f)) { Store.saveTheme("light") }
-                ThemeTile("심플 다크", SimpleDark, p.dark, Modifier.weight(1f)) { Store.saveTheme("dark") }
+                ThemeTile(stringResource(R.string.simple_light), SimpleLight, !p.dark, Modifier.weight(1f)) { Store.saveTheme("light") }
+                ThemeTile(stringResource(R.string.simple_dark), SimpleDark, p.dark, Modifier.weight(1f)) { Store.saveTheme("dark") }
             }
         }
-        NowCard("업데이트") {
-            Toggle("하루 한 번 새 버전 확인", UpdateCheck.auto) { UpdateCheck.changeAuto(it) }
+        NowCard(stringResource(R.string.update)) {
+            Toggle(stringResource(R.string.update_daily), UpdateCheck.auto) { UpdateCheck.changeAuto(it) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("지금 버전 ${UpdateCheck.current(ctx)}", Modifier.weight(1f), fontSize = 14.sp, color = p.text)
-                NowButton(if (UpdateCheck.checking) "확인 중…" else "업데이트 확인", enabled = !UpdateCheck.checking) { scope.launch { UpdateCheck.autoCheck(ctx, force = true) } }
+                Text(stringResource(R.string.version_now, UpdateCheck.current(ctx)), Modifier.weight(1f), fontSize = 14.sp, color = p.text)
+                NowButton(stringResource(if (UpdateCheck.checking) R.string.checking else R.string.check_update), enabled = !UpdateCheck.checking) { scope.launch { UpdateCheck.autoCheck(ctx, force = true) } }
             }
             if (UpdateCheck.offer == null) UpdateCheck.status?.let { Text(it, fontSize = 13.sp, color = p.sub) }
         }
-        if (Store.paired) NowCard("연결", "PC: ${Store.pcName}") {
+        if (Store.paired) NowCard(stringResource(R.string.conn), stringResource(R.string.pc_label, Store.pcName)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NowButton("이 폰으로 테스트") { scope.launch { selfTest(ctx) } }
-                NowButton("연결 끊기", danger = true) { Store.unpair(); ListenService.stop(ctx) }
+                NowButton(stringResource(R.string.test_phone)) { scope.launch { selfTest(ctx) } }
+                NowButton(stringResource(R.string.unpair), danger = true) { Store.unpair(); ListenService.stop(ctx) }
             }
-            Text("다른 PC 로 바꾸려면:", fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.other_pc), fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(top = 4.dp))
             PairButtons(ctx)
         }
+        LabsCard(ctx)
+        AboutCard(ctx)
+    }
+}
+
+/** 실험실: 기본 꺼짐 · 켜도 되돌릴 수 있는 것만. 데이터를 지우는 것은 켤 때 한 번 더 묻는다 */
+@Composable
+private fun LabsCard(ctx: MainActivity) {
+    val p = LocalPal.current
+    var askPrune by remember { mutableStateOf(false) }
+    NowCard("🧪 " + stringResource(R.string.labs)) {
+        Surface(color = p.warn.copy(alpha = 0.14f), shape = CtlShape) {
+            Text("⚠ " + stringResource(R.string.labs_warn), Modifier.padding(10.dp), fontSize = 13.sp, color = p.text)
+        }
+        Toggle(stringResource(R.string.lab_tts), Store.lab("tts"), stringResource(R.string.lab_tts_d)) { Store.setLab("tts", it) }
+        Toggle(stringResource(R.string.lab_usage), Store.lab("usageStatus"), stringResource(R.string.lab_usage_d)) { Store.setLab("usageStatus", it); ListenService.refresh(ctx) }
+        Toggle(stringResource(R.string.lab_nag), Store.lab("nagAsk"), stringResource(R.string.lab_nag_d)) { Store.setLab("nagAsk", it) }
+        Toggle(stringResource(R.string.lab_prune), Store.lab("autoPrune"), stringResource(R.string.lab_prune_d)) { on ->
+            if (on) askPrune = true else Store.setLab("autoPrune", false)
+        }
+    }
+    if (askPrune) {
+        val n = Store.history.count { it.ts < Store.pruneBefore() }
+        AlertDialog(onDismissRequest = { askPrune = false },
+            title = { Text(stringResource(R.string.lab_prune)) },
+            text = { Text(stringResource(R.string.lab_prune_q, n)) },
+            confirmButton = { TextButton(onClick = { Store.setLab("autoPrune", true); Store.prune(); askPrune = false }) { Text(stringResource(R.string.turn_on), color = p.danger) } },
+            dismissButton = { TextButton(onClick = { askPrune = false }) { Text(stringResource(R.string.cancel)) } })
+    }
+}
+
+private const val EMAIL = "kgy9948@naver.com"
+
+private fun openUrl(ctx: Context, url: String) {
+    try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    catch (_: Exception) { Toast.makeText(ctx, ctx.getString(R.string.no_app), Toast.LENGTH_SHORT).show() }
+}
+
+private fun mail(ctx: Context, subject: String, body: String) {
+    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_EMAIL, arrayOf(EMAIL))
+        .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
+    try { ctx.startActivity(i) } catch (_: Exception) { openUrl(ctx, "mailto:$EMAIL?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)) }
+}
+
+/** 버그 리포트 메일 본문: 앱 · 기기 · 연결 상태만 (페어링 키 · 토픽 · 서버 주소 · 알림 내용은 넣지 않음) */
+private fun bugBody(ctx: Context): String {
+    fun yn(b: Boolean) = ctx.getString(if (b) R.string.yes else R.string.no)
+    val pm = ctx.getSystemService(PowerManager::class.java)
+    val code = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)) }.getOrDefault(0L)
+    return buildString {
+        append(ctx.getString(R.string.bug_intro)).append('\n')
+        append("App: ClaNotiNow ${UpdateCheck.current(ctx)} ($code)\n")
+        append("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
+        append("Device: ${Build.MANUFACTURER} ${Build.MODEL}\n")
+        append("Language: ${Locale.getDefault().toLanguageTag()}\n")
+        append("Paired: ${yn(Store.paired)} · Connected: ${yn(Store.connected)} · Status: ${Store.status}\n")
+        append("Notifications allowed: ${yn(androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled())}\n")
+        append("Battery optimization off: ${yn(pm.isIgnoringBatteryOptimizations(ctx.packageName))}\n")
+        append("Alerts in list: ${Store.history.size}")
+        Store.history.firstOrNull()?.let { append(" · last ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(Date(it.ts))} (${it.kind})") }
+        append('\n')
+        append("Quiet hours: ${if (Store.quiet) hm(Store.quietFrom) + "-" + hm(Store.quietTo) else "off"}\n")
+        append("Labs on: ${Store.LABS.filter { Store.lab(it) }.ifEmpty { listOf("none") }.joinToString(", ")}\n")
+    }
+}
+
+/** 도움 · 문의: 버그 리포트 · 이메일 · X · 후원 · 웹사이트 (PC 창의 정보 카드와 같은 곳으로) */
+@Composable
+private fun AboutCard(ctx: MainActivity) {
+    val p = LocalPal.current
+    NowCard(stringResource(R.string.about)) {
+        Button(onClick = { mail(ctx, ctx.getString(R.string.bug_subject), bugBody(ctx)) }, shape = CtlShape) {
+            Icon(Icons.Filled.BugReport, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.bug_report), fontWeight = FontWeight.Bold)
+        }
+        Text(stringResource(R.string.bug_report_d), fontSize = 12.sp, color = p.sub)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NowButton(stringResource(R.string.email)) { mail(ctx, ctx.getString(R.string.contact_subject), "") }
+            NowButton("X") { openUrl(ctx, "https://x.com/daenamu_Labs") }
+            NowButton(stringResource(R.string.donate)) { openUrl(ctx, "https://kgy9948.github.io/#support") }
+            NowButton(stringResource(R.string.website)) { openUrl(ctx, "https://kgy9948.github.io/ClaNotiNow/") }
+            NowButton("GitHub") { openUrl(ctx, UpdateCheck.REPO_URL) }
+        }
+        Text(stringResource(R.string.about_note), fontSize = 12.sp, color = p.sub)
     }
 }
 
@@ -335,7 +482,7 @@ private fun ThemeTile(name: String, t: Pal, selected: Boolean, modifier: Modifie
 @Composable
 private fun UpdateCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineScope, r: UpdateCheck.Release) {
     val p = LocalPal.current
-    NowCard("새 버전 ${r.versionText} 이 나왔어요", "지금 ${UpdateCheck.current(ctx)}" + (if (r.apkSize > 0) " · ${r.apkSize / 1_048_576} MB" else ""),
+    NowCard(stringResource(R.string.upd_title, r.versionText), stringResource(R.string.upd_now, UpdateCheck.current(ctx)) + (if (r.apkSize > 0) " · ${r.apkSize / 1_048_576} MB" else ""),
         Modifier.border(1.5.dp, p.accent, CardShape)) {
         if (r.notes.isNotBlank()) Text(r.notes.lines().filter { it.isNotBlank() }.take(6).joinToString(" · "), fontSize = 13.sp, color = p.text, maxLines = 6, overflow = TextOverflow.Ellipsis)
         if (UpdateCheck.progress >= 0) LinearProgressIndicator(progress = { UpdateCheck.progress / 100f }, Modifier.fillMaxWidth(), gapSize = 0.dp, drawStopIndicator = {})
@@ -344,8 +491,8 @@ private fun UpdateCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineSco
             Button(enabled = UpdateCheck.progress < 0, shape = CtlShape, onClick = {
                 if (r.apkUrl != null) scope.launch { UpdateCheck.downloadAndInstall(ctx, r) }
                 else runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.url))) }
-            }) { Text(if (UpdateCheck.progress >= 0) "받는 중 ${UpdateCheck.progress}%" else if (r.apkUrl != null) "받아서 설치" else "릴리스 열기", fontWeight = FontWeight.Bold) }
-            NowButton("나중에") { UpdateCheck.later(r) }
+            }) { Text(if (UpdateCheck.progress >= 0) stringResource(R.string.upd_downloading, UpdateCheck.progress) else stringResource(if (r.apkUrl != null) R.string.upd_install else R.string.upd_open), fontWeight = FontWeight.Bold) }
+            NowButton(stringResource(R.string.later)) { UpdateCheck.later(r) }
         }
     }
 }
@@ -353,15 +500,15 @@ private fun UpdateCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineSco
 /** 이 폰에서 같은 비밀 토픽으로 암호화한 테스트를 올려, 구독 경로가 살아 있는지 확인 */
 private suspend fun selfTest(ctx: MainActivity) {
     val key = Store.key ?: return
-    val j = JSONObject().put("v", 1).put("kind", "test").put("title", "🔔 폰에서 보낸 테스트")
-        .put("body", "중계 서버를 거쳐 다시 이 폰으로 돌아왔습니다. 연결이 잘 되어 있어요.").put("ts", System.currentTimeMillis())
+    val j = JSONObject().put("v", 1).put("kind", "test").put("title", ctx.getString(R.string.selftest_title))
+        .put("body", ctx.getString(R.string.selftest_body)).put("ts", System.currentTimeMillis())
     val r = withContext(Dispatchers.IO) {
         runCatching {
             OkHttpClient().newCall(Request.Builder().url("${Store.server}/${Store.topic}")
                 .post(Crypto.seal(j, key).toRequestBody("text/plain".toMediaType())).build()).execute().use { it.code }
         }
     }
-    Toast.makeText(ctx, r.fold({ if (it in 200..299) "보냈습니다. 곧 알림이 와야 합니다." else "실패: HTTP $it" }, { "실패: ${it.message}" }), Toast.LENGTH_LONG).show()
+    Toast.makeText(ctx, r.fold({ if (it in 200..299) ctx.getString(R.string.selftest_ok) else ctx.getString(R.string.selftest_fail, "HTTP $it") }, { ctx.getString(R.string.selftest_fail, it.message ?: "") }), Toast.LENGTH_LONG).show()
 }
 
 @Composable
@@ -380,7 +527,7 @@ private fun Toggle(label: String, value: Boolean, desc: String? = null, onChange
 }
 
 @Composable
-private fun AlertCard(a: Alert) {
+private fun AlertCard(ctx: MainActivity, a: Alert) {
     var open by remember { mutableStateOf(false) }
     val p = LocalPal.current
     // 종류 표시는 왼쪽 점 하나만 (바탕은 무채색 카드 그대로)
@@ -392,7 +539,7 @@ private fun AlertCard(a: Alert) {
                 Box(Modifier.size(9.dp).clip(CircleShape).background(dot))
                 Spacer(Modifier.width(9.dp))
                 Text(a.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.text, modifier = Modifier.weight(1f), maxLines = if (open) 3 else 1, overflow = TextOverflow.Ellipsis)
-                Text(SimpleDateFormat("M/d HH:mm", Locale.KOREA).format(Date(a.ts)), fontSize = 12.sp, color = p.sub)
+                Text(SimpleDateFormat("M/d HH:mm", Locale.getDefault()).format(Date(a.ts)), fontSize = 12.sp, color = p.sub)
             }
             if (a.body != a.ask) Text(a.body, fontSize = 14.sp, color = p.text, maxLines = if (open) 30 else 3, overflow = TextOverflow.Ellipsis)
             a.how?.let { Text(it, fontSize = 12.sp, color = p.sub) }
@@ -400,16 +547,29 @@ private fun AlertCard(a: Alert) {
                 Surface(color = p.surface2, shape = CtlShape) {
                     Column(Modifier.padding(10.dp)) {
                         Text("❓ $it", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = p.text)
-                        if (a.options.isNotEmpty()) Text("선택지: " + a.options.joinToString(" / "), fontSize = 12.sp, color = p.text)
-                        Text("답은 PC 의 Claude 에서 해 주세요", fontSize = 11.sp, color = p.sub)
+                        if (a.options.isNotEmpty()) Text(stringResource(R.string.options, a.options.joinToString(" / ")), fontSize = 12.sp, color = p.text)
+                        Text(stringResource(R.string.answer_on_pc), fontSize = 11.sp, color = p.sub)
                     }
                 }
             }
-            if (a.followups.isNotEmpty()) Text("➕ 후속 작업 제안: " + a.followups.joinToString(", "), fontSize = 13.sp, color = p.text)
+            if (a.followups.isNotEmpty()) Text(stringResource(R.string.followups, a.followups.joinToString(", ")), fontSize = 13.sp, color = p.text)
             if (open) {
-                if (a.files.isNotEmpty()) Text("수정한 파일: " + a.files.joinToString(", "), fontSize = 12.sp, color = p.sub)
+                if (a.files.isNotEmpty()) Text(stringResource(R.string.files, a.files.joinToString(", ")), fontSize = 12.sp, color = p.sub)
                 a.detail?.let { HorizontalDivider(Modifier.padding(vertical = 6.dp), color = p.border); Text(it, fontSize = 13.sp, color = p.text) }
-            } else if (a.detail != null) Text("눌러서 전문 보기", fontSize = 11.sp, color = p.accent)
+                // 펼쳤을 때: 복사 · 공유 · 이 알림만 지우기
+                Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ClaNotiNow", a.fullText()))
+                        if (Build.VERSION.SDK_INT < 33) Toast.makeText(ctx, ctx.getString(R.string.copied), Toast.LENGTH_SHORT).show()
+                    }) { Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.copy)) }
+                    TextButton(onClick = {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, a.title).putExtra(Intent.EXTRA_TEXT, a.fullText())
+                        runCatching { ctx.startActivity(Intent.createChooser(send, ctx.getString(R.string.share))) }
+                    }) { Icon(Icons.Filled.Share, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.share)) }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { Store.remove(a) }) { Icon(Icons.Filled.Delete, null, Modifier.size(16.dp), tint = p.danger); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete), color = p.danger) }
+                }
+            } else if (a.detail != null) Text(stringResource(R.string.tap_full), fontSize = 11.sp, color = p.accent)
         }
     }
 }

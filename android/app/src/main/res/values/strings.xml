@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 기본(영어). 한국어는 values-ko/strings.xml -->
+    <string name="app_tagline">Claude Code finish alerts · v%1$s</string>
+    <string name="settings">Settings</string>
+    <string name="received">Received alerts</string>
+    <string name="clear_all">Clear all</string>
+    <string name="clear_all_q">Delete all %1$d alerts? This cannot be undone.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="empty_history">Nothing yet. Press \'Send test alert\' in the ClaNotiNow window on your PC.</string>
+    <string name="paired_with">Connected to %1$s</string>
+
+    <string name="connect_title">Connect to your PC</string>
+    <string name="connect_sub">Open ClaNotiNow on your PC and scan the QR code under \'Connect phone\'.</string>
+    <string name="st_connected">Connected · waiting for alerts</string>
+    <string name="st_preparing">Getting ready</string>
+    <string name="st_connecting">Connecting…</string>
+    <string name="st_ok">Connected</string>
+    <string name="st_retry">Waiting to reconnect (%1$s)</string>
+    <string name="pc_label">PC: %1$s</string>
+    <string name="qr_scan">Scan QR</string>
+    <string name="qr_fail">Could not open the QR scanner. Use \'Paste code\'. (%1$s)</string>
+    <string name="paste_code">Paste code</string>
+    <string name="clip_empty">The clipboard is empty. Press \'Copy code\' in the PC window.</string>
+
+    <string name="usage_title">Claude usage</string>
+    <string name="usage_none">Not received yet. When you use claude in a terminal on your PC, the 5-hour and weekly usage shows up here.</string>
+    <string name="five_h">5-hour</string>
+    <string name="week">Weekly</string>
+    <string name="reset_done">Reset</string>
+    <string name="reset_in">Resets in %1$s (%2$s)</string>
+    <string name="dur_dh">%1$dd %2$dh</string>
+    <string name="dur_hm">%1$dh %2$dm</string>
+    <string name="dur_m">%1$dm</string>
+    <string name="usage_at">As of %1$s · warns at 80 · 90 · 99 · 100%%</string>
+    <string name="usage_short">5h %1$d%% · week %2$d%%</string>
+
+    <string name="card_alerts">Alerts</string>
+    <string name="reset5">5-hour usage reset alert</string>
+    <string name="reset5_d">When the 5-hour window refills</string>
+    <string name="resetw">Weekly usage full reset alert</string>
+    <string name="resetw_d">When weekly usage goes back to 0</string>
+    <string name="alerts_pc_note" formatted="false">Usage warnings (80 · 90 · 99 · 100%) and task alert rules are chosen in the ClaNotiNow window on your PC.</string>
+    <string name="battery_note">If alerts arrive late, exclude the app from battery optimization.</string>
+    <string name="battery_btn">Exclude from battery optimization</string>
+    <string name="channel_btn">Sound · vibration per type</string>
+
+    <string name="quiet">Quiet hours</string>
+    <string name="quiet_d">From %1$s to %2$s alerts arrive without sound or vibration (they still go in the list)</string>
+    <string name="quiet_from">Start %1$s</string>
+    <string name="quiet_to">End %1$s</string>
+    <string name="quiet_ask">Still ring for questions and permission requests</string>
+    <string name="quiet_now">Quiet right now</string>
+
+    <string name="theme">Theme</string>
+    <string name="theme_sub">Simple Light · Simple Dark, the same as ReNow · DeckNow</string>
+    <string name="theme_follow">Follow this device\'s light/dark mode (auto)</string>
+    <string name="theme_now">Device now: %1$s</string>
+    <string name="dark_word">dark</string>
+    <string name="light_word">light</string>
+    <string name="simple_light">Simple Light</string>
+    <string name="simple_dark">Simple Dark</string>
+
+    <string name="update">Updates</string>
+    <string name="update_daily">Check for a new version once a day</string>
+    <string name="version_now">Current version %1$s</string>
+    <string name="checking">Checking…</string>
+    <string name="check_update">Check for updates</string>
+    <string name="upd_title">Version %1$s is out</string>
+    <string name="upd_now">Now %1$s</string>
+    <string name="upd_downloading">Downloading %1$d%%</string>
+    <string name="upd_install">Download and install</string>
+    <string name="upd_open">Open release</string>
+    <string name="later">Later</string>
+    <string name="upd_no_release">There is no release on GitHub yet</string>
+    <string name="upd_rate">Too many GitHub requests. Check again in a while</string>
+    <string name="upd_bad_tag">Could not read the version from the release tag: %1$s</string>
+    <string name="upd_failed">Could not check: %1$s</string>
+    <string name="upd_latest">You have the latest version (%1$s)</string>
+    <string name="upd_n_title">ClaNotiNow %1$s update</string>
+    <string name="upd_n_text">Tap to download and install it in the app (now %1$s)</string>
+    <string name="upd_no_apk">This release has no Android app (APK)</string>
+    <string name="upd_allow">To install, turn on \'Allow from this source\', then come back and tap again</string>
+    <string name="upd_empty">Empty response</string>
+    <string name="upd_size">Downloaded size does not match (%1$d / %2$d)</string>
+    <string name="upd_save">Could not save the file</string>
+    <string name="upd_dl_fail">Could not download: %1$s</string>
+    <string name="upd_opened">Opened the installer · tap \'Update\'</string>
+    <string name="upd_open_fail">Could not open the installer: %1$s</string>
+    <string name="ch_update">Updates</string>
+    <string name="ch_update_d">When a new ClaNotiNow version is out</string>
+
+    <string name="conn">Connection</string>
+    <string name="test_phone">Test with this phone</string>
+    <string name="unpair">Disconnect</string>
+    <string name="other_pc">To switch to another PC:</string>
+    <string name="selftest_title">🔔 Test from the phone</string>
+    <string name="selftest_body">It went through the relay server and came back to this phone. The connection works.</string>
+    <string name="selftest_ok">Sent. An alert should arrive shortly.</string>
+    <string name="selftest_fail">Failed: %1$s</string>
+
+    <string name="options">Choices: %1$s</string>
+    <string name="answer_on_pc">Answer in Claude on your PC</string>
+    <string name="followups">➕ Suggested follow-ups: %1$s</string>
+    <string name="files">Files changed: %1$s</string>
+    <string name="tap_full">Tap to see the full text</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share</string>
+    <string name="copied">Copied</string>
+
+    <string name="f_all">All</string>
+    <string name="f_done">Done</string>
+    <string name="f_ask">Questions</string>
+    <string name="f_usage">Usage</string>
+    <string name="f_reset">Resets</string>
+    <string name="search_hint">Search alerts</string>
+    <string name="no_match">No alerts match.</string>
+
+    <string name="svc_title">ClaNotiNow is waiting</string>
+    <string name="svc_text">Waiting for Claude Code alerts from %1$s</string>
+    <string name="svc_unpaired">Connect to your PC</string>
+    <string name="ch_done">Task done</string>
+    <string name="ch_done_d">When Claude finishes its work</string>
+    <string name="ch_ask">Needs your answer</string>
+    <string name="ch_ask_d">When Claude asks a question or waits for permission</string>
+    <string name="ch_usage">Usage warnings</string>
+    <string name="ch_usage_d" formatted="false">When 5-hour or weekly usage passes 80 · 90 · 99 · 100%</string>
+    <string name="ch_reset">Usage resets</string>
+    <string name="ch_reset_d">When 5-hour or weekly usage resets</string>
+    <string name="ch_service">Waiting indicator</string>
+    <string name="ch_service_d">Shown while waiting for alerts (you can turn it off)</string>
+    <string name="reset_w_title">🎉 Weekly usage fully reset</string>
+    <string name="reset_w_text">A new weekly limit has started. Use Claude freely again.</string>
+    <string name="reset_5_title">🔄 5-hour usage reset</string>
+    <string name="reset_5_text">The 5-hour limit has refilled.</string>
+    <string name="nag_prefix">⏰ Still waiting: %1$s</string>
+
+    <string name="pe_read">Could not read the code</string>
+    <string name="pe_not">This is not a ClaNotiNow pairing code</string>
+    <string name="pe_server">The server address is missing</string>
+    <string name="pe_topic">The topic is missing</string>
+    <string name="pe_key">The key is missing</string>
+    <string name="pe_keyfmt">The key format is wrong</string>
+    <string name="pe_serverfmt">The server address format is wrong</string>
+
+    <string name="about">Help · contact</string>
+    <string name="about_note">NAMU.LABS · MIT license · Alerts are encrypted on your PC (AES-256-GCM) and only opened on this phone.</string>
+    <string name="bug_report">Send a bug report</string>
+    <string name="bug_report_d">Opens an email with the app and Android version and the connection state filled in (no keys or topics).</string>
+    <string name="bug_subject">[ClaNotiNow Android] Bug report</string>
+    <string name="contact_subject">[ClaNotiNow Android] Question</string>
+    <string name="bug_intro">Please describe what happened and when:\n\n\n--- Device info (added automatically) ---</string>
+    <string name="email">Email</string>
+    <string name="donate">Support</string>
+    <string name="website">Website</string>
+    <string name="no_app">No app can open this</string>
+    <string name="yes">yes</string>
+    <string name="no">no</string>
+
+    <string name="labs">Labs</string>
+    <string name="labs_warn">Experimental features may be unstable, and may change or disappear without notice. Turn them off if something goes wrong.</string>
+    <string name="lab_tts">🧪 Read alerts aloud</string>
+    <string name="lab_tts_d">Speaks the title with text-to-speech when an alert arrives (not in quiet hours or silent mode)</string>
+    <string name="lab_usage">🧪 Usage in the waiting indicator</string>
+    <string name="lab_usage_d">Shows the 5-hour · weekly percent in the always-on notification</string>
+    <string name="lab_nag">🧪 Remind me of unanswered questions</string>
+    <string name="lab_nag_d">If you don\'t open the app, rings again every 5 minutes, up to 3 times</string>
+    <string name="lab_prune">🧪 Auto-delete old alerts</string>
+    <string name="lab_prune_d">Removes alerts older than 7 days from the list</string>
+    <string name="lab_prune_q">Alerts older than 7 days will be deleted now and from now on (%1$d right now). This cannot be undone. Turn it on?</string>
+    <string name="turn_on">Turn on</string>
+</resources>

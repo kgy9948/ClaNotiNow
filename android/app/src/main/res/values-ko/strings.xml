@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">Claude Code 완료 알림 · v%1$s</string>
+    <string name="settings">설정</string>
+    <string name="received">받은 알림</string>
+    <string name="clear_all">모두 지우기</string>
+    <string name="clear_all_q">받은 알림 %1$d개를 모두 지울까요? 되돌릴 수 없습니다.</string>
+    <string name="delete">지우기</string>
+    <string name="cancel">취소</string>
+    <string name="empty_history">아직 없습니다. PC 의 ClaNotiNow 창에서 \'테스트 알림 보내기\'를 눌러 보세요.</string>
+    <string name="paired_with">%1$s 와 연결했습니다</string>
+
+    <string name="connect_title">PC 와 연결해 주세요</string>
+    <string name="connect_sub">PC 에서 ClaNotiNow 를 열고 \'폰 연결\'의 QR 코드를 찍습니다.</string>
+    <string name="st_connected">연결됨 · 알림을 기다리는 중</string>
+    <string name="st_preparing">연결 준비 중</string>
+    <string name="st_connecting">연결 중…</string>
+    <string name="st_ok">연결됨</string>
+    <string name="st_retry">다시 연결 대기 (%1$s)</string>
+    <string name="pc_label">PC: %1$s</string>
+    <string name="qr_scan">QR 찍기</string>
+    <string name="qr_fail">QR 스캐너를 열지 못했습니다. \'코드 붙여넣기\'를 쓰세요. (%1$s)</string>
+    <string name="paste_code">코드 붙여넣기</string>
+    <string name="clip_empty">클립보드가 비어 있습니다. PC 창에서 \'코드 복사\'를 누르세요.</string>
+
+    <string name="usage_title">Claude 사용량</string>
+    <string name="usage_none">아직 받은 적 없음. PC 에서 터미널의 claude 를 쓰면 5시간 · 주간 사용량이 여기에 나옵니다.</string>
+    <string name="five_h">5시간</string>
+    <string name="week">주간</string>
+    <string name="reset_done">초기화됨</string>
+    <string name="reset_in">초기화까지 %1$s (%2$s)</string>
+    <string name="dur_dh">%1$d일 %2$d시간</string>
+    <string name="dur_hm">%1$d시간 %2$d분</string>
+    <string name="dur_m">%1$d분</string>
+    <string name="usage_at">%1$s 기준 · 80 · 90 · 99 · 100%% 에서 경고</string>
+    <string name="usage_short">5시간 %1$d%% · 주간 %2$d%%</string>
+
+    <string name="card_alerts">알림</string>
+    <string name="reset5">5시간 사용량 초기화 알림</string>
+    <string name="reset5_d">5시간 창이 다시 채워지는 시각에 알림</string>
+    <string name="resetw">주간 사용량 완전 초기화 알림</string>
+    <string name="resetw_d">주간 사용량이 0 으로 돌아가는 시각에 알림</string>
+    <string name="alerts_pc_note" formatted="false">사용량 경고(80 · 90 · 99 · 100%)와 작업 알림 규칙은 PC 의 ClaNotiNow 창에서 고릅니다.</string>
+    <string name="battery_note">알림이 늦게 오면 배터리 최적화에서 빼 주세요.</string>
+    <string name="battery_btn">배터리 최적화 제외</string>
+    <string name="channel_btn">종류별 소리 · 진동</string>
+
+    <string name="quiet">방해 금지 시간</string>
+    <string name="quiet_d">%1$s ~ %2$s 에는 소리 · 진동 없이 조용히 받습니다 (목록에는 그대로 남음)</string>
+    <string name="quiet_from">시작 %1$s</string>
+    <string name="quiet_to">끝 %1$s</string>
+    <string name="quiet_ask">질문 · 권한 확인은 그대로 울리기</string>
+    <string name="quiet_now">지금 조용히 받는 중</string>
+
+    <string name="theme">테마</string>
+    <string name="theme_sub">ReNow · DeckNow 와 같은 심플 라이트 · 심플 다크</string>
+    <string name="theme_follow">이 기기의 밝은/어두운 모드 따라가기 (자동)</string>
+    <string name="theme_now">지금 기기: %1$s</string>
+    <string name="dark_word">어두움</string>
+    <string name="light_word">밝음</string>
+    <string name="simple_light">심플 라이트</string>
+    <string name="simple_dark">심플 다크</string>
+
+    <string name="update">업데이트</string>
+    <string name="update_daily">하루 한 번 새 버전 확인</string>
+    <string name="version_now">지금 버전 %1$s</string>
+    <string name="checking">확인 중…</string>
+    <string name="check_update">업데이트 확인</string>
+    <string name="upd_title">새 버전 %1$s 이 나왔어요</string>
+    <string name="upd_now">지금 %1$s</string>
+    <string name="upd_downloading">받는 중 %1$d%%</string>
+    <string name="upd_install">받아서 설치</string>
+    <string name="upd_open">릴리스 열기</string>
+    <string name="later">나중에</string>
+    <string name="upd_no_release">GitHub 에 아직 릴리스가 없습니다</string>
+    <string name="upd_rate">GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 확인하세요</string>
+    <string name="upd_bad_tag">릴리스 태그에서 버전을 읽지 못했습니다: %1$s</string>
+    <string name="upd_failed">확인하지 못했습니다: %1$s</string>
+    <string name="upd_latest">최신 버전입니다 (%1$s)</string>
+    <string name="upd_n_title">ClaNotiNow %1$s 업데이트</string>
+    <string name="upd_n_text">눌러서 앱에서 받아 설치하세요 (지금 %1$s)</string>
+    <string name="upd_no_apk">이 릴리스에는 안드로이드 앱(APK)이 없습니다</string>
+    <string name="upd_allow">설치하려면 \'이 출처의 앱 설치 허용\'을 켜고 돌아와 다시 누르세요</string>
+    <string name="upd_empty">빈 응답</string>
+    <string name="upd_size">받은 크기가 맞지 않습니다 (%1$d / %2$d)</string>
+    <string name="upd_save">파일을 저장하지 못했습니다</string>
+    <string name="upd_dl_fail">받지 못했습니다: %1$s</string>
+    <string name="upd_opened">설치 화면을 열었습니다 · \'업데이트\'를 누르세요</string>
+    <string name="upd_open_fail">설치 화면을 열지 못했습니다: %1$s</string>
+    <string name="ch_update">업데이트</string>
+    <string name="ch_update_d">ClaNotiNow 새 버전이 나왔을 때</string>
+
+    <string name="conn">연결</string>
+    <string name="test_phone">이 폰으로 테스트</string>
+    <string name="unpair">연결 끊기</string>
+    <string name="other_pc">다른 PC 로 바꾸려면:</string>
+    <string name="selftest_title">🔔 폰에서 보낸 테스트</string>
+    <string name="selftest_body">중계 서버를 거쳐 다시 이 폰으로 돌아왔습니다. 연결이 잘 되어 있어요.</string>
+    <string name="selftest_ok">보냈습니다. 곧 알림이 와야 합니다.</string>
+    <string name="selftest_fail">실패: %1$s</string>
+
+    <string name="options">선택지: %1$s</string>
+    <string name="answer_on_pc">답은 PC 의 Claude 에서 해 주세요</string>
+    <string name="followups">➕ 후속 작업 제안: %1$s</string>
+    <string name="files">수정한 파일: %1$s</string>
+    <string name="tap_full">눌러서 전문 보기</string>
+    <string name="copy">복사</string>
+    <string name="share">공유</string>
+    <string name="copied">복사했습니다</string>
+
+    <string name="f_all">전체</string>
+    <string name="f_done">완료</string>
+    <string name="f_ask">질문</string>
+    <string name="f_usage">사용량</string>
+    <string name="f_reset">초기화</string>
+    <string name="search_hint">알림 검색</string>
+    <string name="no_match">맞는 알림이 없습니다.</string>
+
+    <string name="svc_title">ClaNotiNow 대기 중</string>
+    <string name="svc_text">%1$s 의 Claude Code 알림을 기다립니다</string>
+    <string name="svc_unpaired">PC 와 연결해 주세요</string>
+    <string name="ch_done">작업 완료</string>
+    <string name="ch_done_d">Claude 가 일을 마쳤을 때</string>
+    <string name="ch_ask">답 · 확인이 필요함</string>
+    <string name="ch_ask_d">Claude 가 질문하거나 권한 확인을 기다릴 때</string>
+    <string name="ch_usage">사용량 경고</string>
+    <string name="ch_usage_d" formatted="false">5시간 · 주간 사용량이 80 · 90 · 99 · 100% 를 넘을 때</string>
+    <string name="ch_reset">사용량 초기화</string>
+    <string name="ch_reset_d">5시간 · 주간 사용량이 초기화될 때</string>
+    <string name="ch_service">대기 중 표시</string>
+    <string name="ch_service_d">알림을 기다리는 동안 보이는 표시 (꺼도 됨)</string>
+    <string name="reset_w_title">🎉 주간 사용량 완전 초기화</string>
+    <string name="reset_w_text">이번 주 한도가 새로 시작되었습니다. Claude 를 다시 마음껏 쓸 수 있어요.</string>
+    <string name="reset_5_title">🔄 5시간 사용량 초기화</string>
+    <string name="reset_5_text">5시간 한도가 다시 채워졌습니다.</string>
+    <string name="nag_prefix">⏰ 아직 기다리는 중: %1$s</string>
+
+    <string name="pe_read">코드를 읽지 못했습니다</string>
+    <string name="pe_not">ClaNotiNow 페어링 코드가 아닙니다</string>
+    <string name="pe_server">서버 주소가 없습니다</string>
+    <string name="pe_topic">토픽이 없습니다</string>
+    <string name="pe_key">키가 없습니다</string>
+    <string name="pe_keyfmt">키 형식이 맞지 않습니다</string>
+    <string name="pe_serverfmt">서버 주소 형식이 맞지 않습니다</string>
+
+    <string name="about">도움 · 문의</string>
+    <string name="about_note">NAMU.LABS · MIT 라이선스 · 알림은 PC 에서 암호화(AES-256-GCM)되어 이 폰에서만 풀립니다.</string>
+    <string name="bug_report">버그 리포트 보내기</string>
+    <string name="bug_report_d">앱 · Android 버전과 연결 상태를 채운 메일을 엽니다 (키 · 토픽은 넣지 않음).</string>
+    <string name="bug_subject">[ClaNotiNow Android] 버그 리포트</string>
+    <string name="contact_subject">[ClaNotiNow Android] 문의</string>
+    <string name="bug_intro">무슨 일이 언제 있었는지 적어 주세요:\n\n\n--- 기기 정보 (자동으로 넣음) ---</string>
+    <string name="email">이메일</string>
+    <string name="donate">후원</string>
+    <string name="website">웹사이트</string>
+    <string name="no_app">열 수 있는 앱이 없습니다</string>
+    <string name="yes">예</string>
+    <string name="no">아니요</string>
+
+    <string name="labs">실험실</string>
+    <string name="labs_warn">실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.</string>
+    <string name="lab_tts">🧪 알림 소리 내어 읽기</string>
+    <string name="lab_tts_d">알림이 오면 제목을 음성(TTS)으로 읽어 줍니다 (방해 금지 시간 · 무음 모드 제외)</string>
+    <string name="lab_usage">🧪 대기 표시에 사용량</string>
+    <string name="lab_usage_d" formatted="false">늘 떠 있는 대기 알림에 5시간 · 주간 사용량 % 를 보여 줍니다</string>
+    <string name="lab_nag">🧪 답 안 한 질문 다시 알리기</string>
+    <string name="lab_nag_d">앱을 열어 보지 않으면 5분마다 최대 3번 다시 울립니다</string>
+    <string name="lab_prune">🧪 오래된 알림 자동 지우기</string>
+    <string name="lab_prune_d">7일이 지난 알림을 목록에서 지웁니다</string>
+    <string name="lab_prune_q">7일이 지난 알림을 지금부터 계속 지웁니다 (지금 %1$d개). 되돌릴 수 없습니다. 켤까요?</string>
+    <string name="turn_on">켜기</string>
+</resources>
