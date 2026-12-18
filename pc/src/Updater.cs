@@ -44,24 +44,32 @@ public static class Updater
         var r = new Release();
         try
         {
+            var site = await SiteReleases.Latest(Http, Repo.Substring(Repo.IndexOf('/') + 1));   // 사이트 releases.json 먼저
+            if (site != null) return Fill(r, site);
             using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases/latest");
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var resp = await Http.SendAsync(req);
             if ((int)resp.StatusCode == 404) { r.Error = "GitHub 에 아직 릴리스가 없습니다"; return r; }
             if ((int)resp.StatusCode == 403) { r.Error = "GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 확인하세요"; return r; }
             if (!resp.IsSuccessStatusCode) { r.Error = "HTTP " + (int)resp.StatusCode; return r; }
-            var j = JsonNode.Parse(await resp.Content.ReadAsStringAsync());
-            r.Tag = (string)j?["tag_name"] ?? "";
-            r.Ver = Parse(r.Tag);
-            if ((string)j?["html_url"] is { Length: > 0 } u) r.Url = u;
-            r.Notes = (string)j?["body"] ?? "";
-            if (j?["assets"] is JsonArray assets)
-                foreach (var a in assets)
-                    if (((string)a?["name"] ?? "").EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                    { r.ExeUrl = (string)a["browser_download_url"]; r.ExeSize = (long?)a["size"] ?? 0; }
-            if (r.Ver == null) r.Error = "릴리스 태그에서 버전을 읽지 못했습니다: " + r.Tag;
+            return Fill(r, JsonNode.Parse(await resp.Content.ReadAsStringAsync()));
         }
         catch (Exception ex) { r.Error = ex.Message; }
+        return r;
+    }
+
+    /// <summary>릴리스 JSON (GitHub API 또는 사이트 releases.json 의 한 항목) 에서 정보 채우기</summary>
+    static Release Fill(Release r, JsonNode j)
+    {
+        r.Tag = (string)j?["tag_name"] ?? "";
+        r.Ver = Parse(r.Tag);
+        if ((string)j?["html_url"] is { Length: > 0 } u) r.Url = u;
+        r.Notes = (string)j?["body"] ?? "";
+        if (j?["assets"] is JsonArray assets)
+            foreach (var a in assets)
+                if (((string)a?["name"] ?? "").EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                { r.ExeUrl = (string)a["browser_download_url"]; r.ExeSize = (long?)a["size"] ?? 0; }
+        if (r.Ver == null) r.Error = "릴리스 태그에서 버전을 읽지 못했습니다: " + r.Tag;
         return r;
     }
 
