@@ -25,7 +25,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
-        Notifier.channels(this)
+        Notifier.channels(Store.app)
     }
 }
 
@@ -153,9 +153,29 @@ object Store {
         get() = p.getLong("lastSeen", 0)
         set(v) { p.edit().putLong("lastSeen", v).apply() }
 
+    /** 화면 언어: system(기기 언어) · ko · en */
+    var lang by mutableStateOf("system"); private set
+    /** 기기 언어 대신 고른 언어로 문구를 읽는 Context (system 이면 그대로) */
+    fun localize(base: Context, l: String = lang): Context {
+        if (l != "ko" && l != "en") return base
+        val conf = android.content.res.Configuration(base.resources.configuration)
+        conf.setLocale(java.util.Locale.forLanguageTag(l))
+        return base.createConfigurationContext(conf)
+    }
+    fun saveLang(l: String) { lang = l; p.edit().putString("lang", l).apply(); app = localize(app0) }
+    private lateinit var app0: Context
+
+    /** 첫 실행 설정 마법사: 한 번 열리면 '본 것' (setupDone). wizardOpen · wizardStep 은 화면을 다시 만들 때(언어 바꿈)도 이어지도록 여기에 */
+    var setupDone by mutableStateOf(true); private set
+    fun markSetupDone() { setupDone = true; p.edit().putBoolean("setupDone", true).apply() }
+    var wizardOpen by mutableStateOf(false)
+    var wizardStep by mutableStateOf(0)
+
     fun init(ctx: Context) {
-        app = ctx.applicationContext
         p = ctx.getSharedPreferences("clanotinow", Context.MODE_PRIVATE)
+        app0 = ctx.applicationContext
+        lang = p.getString("lang", "system") ?: "system"
+        app = localize(app0)
         quiet = p.getBoolean("quiet", false); quietFrom = p.getInt("quietFrom", 23 * 60); quietTo = p.getInt("quietTo", 7 * 60)
         quietAllowAsk = p.getBoolean("quietAllowAsk", true)
         for (k in LABS) labs[k] = p.getBoolean("lab.$k", false)
@@ -166,6 +186,9 @@ object Store {
         history.clear()
         runCatching { JSONArray(p.getString("history", "[]")).let { a -> for (i in 0 until a.length()) history.add(Alert(a.getJSONObject(i))) } }
         prune()
+        // 1.5.0 전부터 쓰던 사람(연결했거나 기록 · 설정이 있음)에게는 업데이트 뒤 마법사를 띄우지 않는다
+        setupDone = p.getBoolean("setupDone", false)
+        if (!setupDone && (paired || history.isNotEmpty() || p.contains("lastSeen") || p.contains("theme"))) markSetupDone()
     }
 
     val LABS = listOf("tts", "usageStatus", "nagAsk", "autoPrune", "dndAsk", "mobileData", "lockHide", "clearAnswered")

@@ -15,6 +15,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -112,12 +113,16 @@ private fun NowCard(title: String? = null, sub: String? = null, modifier: Modifi
 class MainActivity : ComponentActivity() {
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    // 고른 화면 언어 (설정 › 언어 · 처음 설정). '자동'이면 기기 언어 그대로
+    override fun attachBaseContext(newBase: Context) { super.attachBaseContext(Store.localize(newBase)) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleLink(intent)
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // 처음 켰으면 설정 마법사 (열리는 순간 '본 것'으로 쳐서 중간에 닫아도 다시 뜨지 않음). 알림 권한은 마법사 안에서 · 끝날 때 묻는다
+        if (!Store.setupDone) { Store.wizardStep = 0; Store.wizardOpen = true; Store.markSetupDone() }
+        if (!Store.wizardOpen) askNotif()
         ListenService.start(this)
         ResetAlarm.schedule(this)
         UpdateCheck.init(this); UpdateCheck.cleanup(this)
@@ -150,6 +155,9 @@ class MainActivity : ComponentActivity() {
         if (d.scheme == "clanotinow") pairWith(d.toString())
     }
 
+    val notifAllowed get() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun askNotif() { if (!notifAllowed) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
+
     fun pairWith(code: String) {
         val err = Store.pair(code)
         if (err != null) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); return }
@@ -172,6 +180,7 @@ private fun Screen() {
     var askClear by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { UpdateCheck.autoCheck(ctx) }
     val p = LocalPal.current
+    if (Store.wizardOpen) { SetupWizard(ctx); return }
     val shown = Store.history.filter { a ->
         (filter == "all" || a.group == filter) &&
             (query.isBlank() || listOf(a.title, a.body, a.ask ?: "", a.detail ?: "", a.files.joinToString(" ")).any { it.contains(query.trim(), ignoreCase = true) })
@@ -312,14 +321,7 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
             Text(stringResource(R.string.alerts_pc_note), fontSize = 12.sp, color = p.sub)
             HorizontalDivider(Modifier.padding(vertical = 4.dp), color = p.border)
             // 방해 금지 시간: 알림은 받아서 목록에 남기되 소리 · 진동 없이
-            Toggle("🌙 " + stringResource(R.string.quiet), Store.quiet, stringResource(R.string.quiet_d, hm(Store.quietFrom), hm(Store.quietTo))) { Store.saveQuiet(on = it) }
-            if (Store.quiet) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NowButton(stringResource(R.string.quiet_from, hm(Store.quietFrom))) { pickTime(ctx, Store.quietFrom) { Store.saveQuiet(from = it) } }
-                    NowButton(stringResource(R.string.quiet_to, hm(Store.quietTo))) { pickTime(ctx, Store.quietTo) { Store.saveQuiet(to = it) } }
-                }
-                Toggle(stringResource(R.string.quiet_ask), Store.quietAllowAsk) { Store.saveQuiet(allowAsk = it) }
-            }
+            QuietBody(ctx)
             NowButton(stringResource(R.string.channel_btn)) {
                 runCatching { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
             }
@@ -333,14 +335,7 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
             }
         }
         NowCard(stringResource(R.string.theme), stringResource(R.string.theme_sub)) {
-            val sysDark = (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            Toggle(stringResource(R.string.theme_follow), Store.theme == "system", stringResource(R.string.theme_now, stringResource(if (sysDark) R.string.dark_word else R.string.light_word))) { on ->
-                Store.saveTheme(if (on) "system" else if (p.dark) "dark" else "light")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
-                ThemeTile(stringResource(R.string.simple_light), SimpleLight, !p.dark, Modifier.weight(1f)) { Store.saveTheme("light") }
-                ThemeTile(stringResource(R.string.simple_dark), SimpleDark, p.dark, Modifier.weight(1f)) { Store.saveTheme("dark") }
-            }
+            ThemeBody(ctx)
         }
         NowCard(stringResource(R.string.update)) {
             Toggle(stringResource(R.string.update_daily), UpdateCheck.auto) { UpdateCheck.changeAuto(it) }
@@ -488,6 +483,7 @@ private fun AboutCard(ctx: MainActivity) {
             Icon(Icons.Filled.BugReport, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.bug_report), fontWeight = FontWeight.Bold)
         }
         Text(stringResource(R.string.bug_report_d), fontSize = 12.sp, color = p.sub)
+        NowButton("✨ " + stringResource(R.string.setup_again)) { Store.wizardStep = 0; Store.wizardOpen = true }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NowButton(stringResource(R.string.email)) { mail(ctx, ctx.getString(R.string.contact_subject), "") }
             NowButton("X") { openUrl(ctx, "https://x.com/daenamu_Labs") }
@@ -626,6 +622,168 @@ private fun AlertCard(ctx: MainActivity, a: Alert) {
                     TextButton(onClick = { Store.remove(a) }) { Icon(Icons.Filled.Delete, null, Modifier.size(16.dp), tint = p.danger); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete), color = p.danger) }
                 }
             } else if (a.detail != null) Text(stringResource(R.string.tap_full), fontSize = 11.sp, color = p.accent)
+        }
+    }
+}
+
+/** 테마(자동 · 심플 라이트 · 심플 다크) + 화면 언어: 설정 › 테마 카드와 처음 설정 마법사가 함께 씀 */
+@Composable
+private fun ColumnScope.ThemeBody(ctx: MainActivity) {
+    val p = LocalPal.current
+    val sysDark = (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    Toggle(stringResource(R.string.theme_follow), Store.theme == "system", stringResource(R.string.theme_now, stringResource(if (sysDark) R.string.dark_word else R.string.light_word))) { on ->
+        Store.saveTheme(if (on) "system" else if (p.dark) "dark" else "light")
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
+        ThemeTile(stringResource(R.string.simple_light), SimpleLight, !p.dark, Modifier.weight(1f)) { Store.saveTheme("light") }
+        ThemeTile(stringResource(R.string.simple_dark), SimpleDark, p.dark, Modifier.weight(1f)) { Store.saveTheme("dark") }
+    }
+    Text(stringResource(R.string.language), fontSize = 15.sp, color = p.text, modifier = Modifier.padding(top = 8.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((k, label) in listOf("system" to stringResource(R.string.lang_auto), "ko" to "한국어", "en" to "English"))
+            FilterChip(selected = Store.lang == k, label = { Text(label) },
+                onClick = {
+                    if (Store.lang != k) {
+                        Store.saveLang(k)
+                        Notifier.channels(Store.app); ListenService.refresh(ctx)   // 알림 채널 이름 · 대기 알림도 새 언어로
+                        ctx.recreate()
+                    }
+                },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = p.selBg, selectedLabelColor = p.selText))
+    }
+}
+
+/** 방해 금지 시간 (설정 › 알림 카드와 마법사가 함께 씀) */
+@Composable
+private fun QuietBody(ctx: MainActivity) {
+    Toggle("🌙 " + stringResource(R.string.quiet), Store.quiet, stringResource(R.string.quiet_d, hm(Store.quietFrom), hm(Store.quietTo))) { Store.saveQuiet(on = it) }
+    if (Store.quiet) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NowButton(stringResource(R.string.quiet_from, hm(Store.quietFrom))) { pickTime(ctx, Store.quietFrom) { Store.saveQuiet(from = it) } }
+            NowButton(stringResource(R.string.quiet_to, hm(Store.quietTo))) { pickTime(ctx, Store.quietTo) { Store.saveQuiet(to = it) } }
+        }
+        Toggle(stringResource(R.string.quiet_ask), Store.quietAllowAsk) { Store.saveQuiet(allowAsk = it) }
+    }
+}
+
+private const val WIZ_STEPS = 6
+
+/**
+ * 처음 설정 마법사 (처음 켤 때 한 번 · 설정 › 도움 › '처음 설정 다시'):
+ *   ① 모양(테마 · 언어) → ② 알림 받기(알림 권한 · 배터리 최적화) → ③ 알림 옵션(초기화 알림 · 방해 금지 시간 · 업데이트)
+ *   → ④ PC 연결(QR · 코드) → ⑤ 실험실(기존 경고 창 그대로) → ⑥ 끝(요약)
+ * 고르지 않으면 지금 기본값 그대로. 모든 단계 건너뛰기 가능, 뒤로 가기 = 이전 단계
+ */
+@SuppressLint("BatteryLife")
+@Composable
+private fun SetupWizard(ctx: MainActivity) {
+    val p = LocalPal.current
+    val scope = rememberCoroutineScope()
+    val step = Store.wizardStep.coerceIn(0, WIZ_STEPS - 1)
+    fun close() { Store.wizardOpen = false; Store.wizardStep = 0; ctx.askNotif() }
+    BackHandler { if (step > 0) Store.wizardStep = step - 1 else close() }
+    // 권한 · 배터리 화면에서 돌아오면 상태를 다시 읽음
+    var tick by remember { mutableIntStateOf(0) }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
+    }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.app_logo), null, Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)))
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.wiz_step, step + 1, WIZ_STEPS), Modifier.weight(1f), fontSize = 13.sp, color = p.sub)
+            TextButton(onClick = { close() }) { Text(stringResource(R.string.wiz_skip)) }
+        }
+        LinearProgressIndicator(progress = { (step + 1f) / WIZ_STEPS }, Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
+            color = p.accent, trackColor = p.accent.copy(alpha = if (p.dark) 0.22f else 0.15f), gapSize = 0.dp, drawStopIndicator = {})
+        key(step) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                val (title, sub) = when (step) {
+                    0 -> R.string.wiz_look_t to R.string.wiz_look_d
+                    1 -> R.string.wiz_perm_t to R.string.wiz_perm_d
+                    2 -> R.string.wiz_alerts_t to R.string.wiz_alerts_d
+                    3 -> R.string.wiz_pair_t to R.string.wiz_pair_d
+                    4 -> R.string.wiz_labs_t to R.string.wiz_labs_d
+                    else -> R.string.wiz_done_t to R.string.wiz_done_d
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (step == 0) Text(stringResource(R.string.wiz_welcome), fontSize = 14.sp, color = p.accent, fontWeight = FontWeight.Bold)
+                    Text(stringResource(title), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.text)
+                    Text(stringResource(sub), fontSize = 14.sp, color = p.sub)
+                }
+                key(tick) {
+                    when (step) {
+                        0 -> NowCard(stringResource(R.string.theme), stringResource(R.string.theme_sub)) { ThemeBody(ctx) }
+                        1 -> {
+                            NowCard(stringResource(R.string.wiz_notif)) {
+                                if (ctx.notifAllowed) Text("✓ " + stringResource(R.string.wiz_notif_ok), fontSize = 15.sp, color = p.good, fontWeight = FontWeight.Bold)
+                                else {
+                                    Text(stringResource(R.string.wiz_notif_off), fontSize = 14.sp, color = p.warn)
+                                    Button(onClick = { ctx.askNotif() }, shape = CtlShape) { Text(stringResource(R.string.wiz_notif_btn), fontWeight = FontWeight.Bold) }
+                                }
+                                NowButton(stringResource(R.string.channel_btn)) {
+                                    runCatching { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
+                                }
+                            }
+                            NowCard(stringResource(R.string.wiz_battery)) {
+                                val pm = ctx.getSystemService(PowerManager::class.java)
+                                if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) Text("✓ " + stringResource(R.string.wiz_battery_ok), fontSize = 15.sp, color = p.good, fontWeight = FontWeight.Bold)
+                                else {
+                                    Text(stringResource(R.string.battery_note), fontSize = 13.sp, color = p.text)
+                                    NowButton(stringResource(R.string.battery_btn)) {
+                                        runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
+                                    }
+                                }
+                                Text(stringResource(R.string.wiz_boot_note), fontSize = 12.sp, color = p.sub)
+                            }
+                        }
+                        2 -> {
+                            NowCard(stringResource(R.string.card_alerts)) {
+                                Toggle(stringResource(R.string.reset5), Store.resetFive, stringResource(R.string.reset5_d)) { Store.resetFive = it; Store.saveToggles(); ResetAlarm.schedule(ctx) }
+                                Toggle(stringResource(R.string.resetw), Store.resetWeek, stringResource(R.string.resetw_d)) { Store.resetWeek = it; Store.saveToggles(); ResetAlarm.schedule(ctx) }
+                                Text(stringResource(R.string.alerts_pc_note), fontSize = 12.sp, color = p.sub)
+                            }
+                            NowCard(stringResource(R.string.wiz_quiet_t), stringResource(R.string.wiz_quiet_d)) { QuietBody(ctx) }
+                            NowCard(stringResource(R.string.update)) { Toggle(stringResource(R.string.update_daily), UpdateCheck.auto) { UpdateCheck.changeAuto(it) } }
+                        }
+                        3 -> NowCard {
+                            if (Store.paired) {
+                                Text("✓ " + stringResource(R.string.paired_with, Store.pcName), fontSize = 15.sp, color = p.good, fontWeight = FontWeight.Bold)
+                                NowButton(stringResource(R.string.test_phone)) { scope.launch { selfTest(ctx) } }
+                                Text(stringResource(R.string.other_pc), fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(top = 4.dp))
+                            } else Text(stringResource(R.string.wiz_pair_none), fontSize = 13.sp, color = p.sub)
+                            PairButtons(ctx)
+                        }
+                        4 -> LabsCard(ctx)
+                        else -> NowCard {
+                            val onOff = { b: Boolean -> ctx.getString(if (b) R.string.wiz_on else R.string.wiz_off) }
+                            val lines = listOf(
+                                R.string.theme to when (Store.theme) { "dark" -> ctx.getString(R.string.simple_dark); "light" -> ctx.getString(R.string.simple_light); else -> ctx.getString(R.string.wiz_auto) },
+                                R.string.language to when (Store.lang) { "ko" -> "한국어"; "en" -> "English"; else -> ctx.getString(R.string.lang_auto) },
+                                R.string.wiz_notif to ctx.getString(if (ctx.notifAllowed) R.string.wiz_allowed else R.string.wiz_denied),
+                                R.string.wiz_sum_reset to "${ctx.getString(R.string.five_h)} ${onOff(Store.resetFive)} · ${ctx.getString(R.string.week)} ${onOff(Store.resetWeek)}",
+                                R.string.quiet to if (Store.quiet) "${hm(Store.quietFrom)}–${hm(Store.quietTo)}" else onOff(false),
+                                R.string.update to onOff(UpdateCheck.auto),
+                                R.string.wiz_sum_pc to if (Store.paired) Store.pcName else ctx.getString(R.string.wiz_not_paired),
+                                R.string.labs to Store.LABS.count { Store.lab(it) }.let { if (it == 0) ctx.getString(R.string.wiz_none) else ctx.getString(R.string.wiz_labs_on, it) },
+                            )
+                            for ((k, v) in lines) Row {
+                                Text(stringResource(k), Modifier.width(120.dp), fontSize = 14.sp, color = p.sub)
+                                Text(v, fontSize = 14.sp, color = p.text, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (step > 0) NowButton(stringResource(R.string.wiz_back)) { Store.wizardStep = step - 1 }
+            Spacer(Modifier.weight(1f))
+            Button(onClick = { if (step < WIZ_STEPS - 1) Store.wizardStep = step + 1 else close() }, shape = CtlShape) {
+                Text(stringResource(if (step < WIZ_STEPS - 1) R.string.wiz_next else R.string.wiz_start), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

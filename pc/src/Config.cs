@@ -20,6 +20,8 @@ public sealed class Config
     public string Theme { get; set; } = "system";
     /// <summary>하루 한 번 자동 업데이트 확인 끄기</summary>
     public bool NoAutoUpdate { get; set; }
+    /// <summary>처음 설정 마법사를 본 적 있음 (중간에 닫아도 본 것으로 침)</summary>
+    public bool SetupDone { get; set; }
 
     [JsonIgnore] public bool Paired => !string.IsNullOrEmpty(Topic) && !string.IsNullOrEmpty(Key);
     [JsonIgnore] public byte[] KeyBytes => Relay.FromB64Url(Key);

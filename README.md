@@ -13,7 +13,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
-![Version](https://img.shields.io/badge/version-1.4.0-orange)
+![Version](https://img.shields.io/badge/version-1.5.0-orange)
 
 **[🌐 웹사이트](https://kgy9948.github.io/ClaNotiNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/ClaNotiNow/releases/latest)**
 
@@ -54,6 +54,7 @@ PC 에는 **ClaNotiNow.exe**, 폰에는 **ClaNotiNow 앱**을 설치하고 QR �
 | 🌙 **방해 금지 시간** | 폰 앱에서 시간대를 정하면 그 사이 알림은 소리 · 진동 없이 받아 목록에만 남김 (질문 · 권한 확인은 그대로 울리게 할 수 있음) |
 | 🔎 **알림 기록 거르기 · 검색** | 완료 · 질문 · 사용량 · 초기화로 거르고 글자로 찾기. 펼친 알림은 복사 · 공유 · 하나만 지우기 |
 | 🌐 **폰 앱 영어** | 폰 앱 화면이 기기 언어를 따라 한국어 · 영어로 (PC 가 보낸 요약 내용은 그대로) |
+| ✨ **처음 설정** | PC 와 폰 모두 처음 켤 때 6단계 안내: 테마 · 언어 · 실행 방식 · 알림 권한 · 알림 규칙 · 방해 금지 시간 · 폰 연결 · 실험실. 모두 건너뛰기 가능, 설정에서 '처음 설정 다시' |
 | 🧪 **실험실** | 폰 설정 맨 아래: 알림 소리 내어 읽기 · 대기 표시에 사용량 · 답 안 한 질문 다시 알리기 · 오래된 알림 자동 지우기 · 잠금 화면에서 내용 숨기기 · 답한 질문 알림 치우기, ⚙ 시스템 튜닝: 질문은 방해 금지 모드도 뚫기 · 모바일 데이터 항상 켜 두기 (모두 기본 꺼짐, ⚙ 은 켤 때 경고 · 원래 값 백업, '모두 되돌리기') |
 
 <table><tr>
@@ -127,6 +128,7 @@ cd android; .\gradlew.bat assembleRelease
 |---|---|
 | `pc/src/Core.cs` | 후크 입력 · transcript 요약 · 세션 추적 · 사용량 판단 (DeckNow 플러그인과 같은 파일) |
 | `pc/src/Relay.cs` | 압축 · AES-256-GCM · 중계 서버 전송 |
+| `pc/src/SetupForm.cs` | 처음 설정 마법사 (6단계, 한국어 · 영어) |
 | `pc/src/RunMode.cs` | 실행 방식 (설치형 · 포터블 · DeckNow 플러그인) 전환 · 제거 |
 | `pc/src/Updater.cs` | GitHub 최신 릴리스 확인 · 새 실행 파일 받기 (교체는 `apply-update`) |
 | `pc/src/HookSetup.cs` | `~/.claude/settings.json` 후크 · statusline 설치/제거 (백업) |
@@ -147,6 +149,7 @@ cd android; .\gradlew.bat assembleRelease
 - **Same look as the other Now apps**: the simple light and simple dark themes of ReNow and DeckNow (sidebar, cards, toggle switches), following the system theme or pinned, on the PC and the phone.
 - **Update check**: both the PC window and the phone app check the latest GitHub release once a day and can download and install it.
 - **Phone app (1.3.0)**: English UI (follows the device language), quiet hours (alerts arrive silently and stay in the list; questions can still ring), filter and search the alert list, copy · share · delete a single alert, bug report · email · X · support buttons.
+- **First-run setup (1.5.0)**: a skippable 6-step guide on both the PC and the phone (theme, language, run mode, notification permission, alert rules, quiet hours, pairing, labs); reopen it from Settings.
 - **Labs** (phone, all off by default): read alerts aloud, usage in the waiting notification, remind unanswered questions every 5 minutes (up to 3 times), auto-delete alerts older than 7 days, hide content on the lock screen, clear answered question alerts; ⚙ system tuning: questions break through Do Not Disturb, keep mobile data always on (warning on enable, original value backed up, *Revert all* button).
 - **DeckNow plugin**: also available in DeckNow → Settings → Labs → *Claude Code alerts (ClaNotiNow)*.
 

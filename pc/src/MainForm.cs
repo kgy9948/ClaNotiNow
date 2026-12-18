@@ -32,7 +32,8 @@ public sealed class MainForm : Form
     readonly PictureBox _qr = new() { SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White };
     readonly ListBox _log = new() { IntegralHeight = false, Height = 210, BorderStyle = BorderStyle.None, HorizontalScrollbar = true, Margin = new Padding(0, 4, 0, 0) };
     Radio _all, _each;
-    Switch _perm, _content2, _themeAuto, _updAuto;
+    Switch _perm, _content2, _usageSw, _themeAuto, _updAuto;
+    bool _syncing;
     readonly NumericUpDown _min = new() { Minimum = 0, Maximum = 3600, Width = 80, BorderStyle = BorderStyle.FixedSingle };
     readonly TextBox _server = new() { Width = 320, BorderStyle = BorderStyle.FixedSingle };
     ThemeTile _tileLight, _tileDark;
@@ -72,7 +73,12 @@ public sealed class MainForm : Form
         FormClosed += (_, _) => SystemEvents.UserPreferenceChanged -= OnSystemTheme;
         Shown += async (_, _) =>
         {
-            if (RunMode.Current(_cfg) == null) await ChooseMode(true);
+            if (!_cfg.SetupDone)
+            {
+                // 1.5.0 전부터 쓰던 사람(실행 방식을 이미 고름)에게는 업데이트 뒤 마법사를 띄우지 않는다
+                if (RunMode.Current(_cfg) != null) { _cfg.SetupDone = true; _cfg.Save(); }
+                else { await RunSetup(true); if (IsDisposed || !Visible) return; }
+            }
             if (Updater.Due() && _updAuto.Checked) await CheckUpdate(false);
         };
     }
@@ -243,17 +249,16 @@ public sealed class MainForm : Form
         c.Add(Ui.Sub("질문이 있거나 답을 기다리면 다른 세션이 돌고 있어도 바로 알립니다.", new Padding(0, 2, 0, 8)));
         c.Add(new Row(Ui.Text("이보다 짧은 작업은 알리지 않기 (초)", m: new Padding(0, 8, 10, 0)), Ui.Input(_min)));
         _perm = c.Add(new Switch("권한 확인을 기다릴 때도 알림", "명령 실행 허락을 기다릴 때"));
+        _usageSw = c.Add(new Switch("사용량 경고", "5시간 · 주간 사용량이 80 · 90 · 99 · 100% 를 넘을 때 (터미널 Claude Code 의 statusline 으로 받음)"));
         _content2 = c.Add(new Switch("요약 · 질문 내용을 알림에 넣기", "끄면 세션 이름과 종류만 보냅니다"));
 
         var s = Card(page, "중계 서버", "기본은 공개 ntfy.sh. 직접 운영하는 ntfy 서버로 바꿀 수 있습니다. 바꾸면 폰에서 QR 을 다시 찍어야 합니다.");
         s.Add(Ui.Input(_server));
 
-        var r = _cfg.Rules;
-        _all.Checked = r.Mode != "each"; _each.Checked = r.Mode == "each";
-        _perm.Checked = r.PermissionAlerts; _content2.Checked = r.IncludeContent; _min.Value = Math.Clamp(r.MinSeconds, 0, 3600);
-        _server.Text = _cfg.Server;
+        SyncRulesUi();
         _all.CheckedChanged += (_, _) => SaveRules();
         _perm.CheckedChanged += (_, _) => SaveRules();
+        _usageSw.CheckedChanged += (_, _) => SaveRules();
         _content2.CheckedChanged += (_, _) => SaveRules();
         _min.ValueChanged += (_, _) => SaveRules();
         _server.Leave += (_, _) =>
@@ -292,6 +297,9 @@ public sealed class MainForm : Form
         _updAuto = v.Add(new Switch("하루 한 번 자동으로 확인", "창을 열 때 새 버전이 있는지 봅니다"));
         _updAuto.Checked = !_cfg.NoAutoUpdate;
         _updAuto.CheckedChanged += (_, _) => { _cfg.NoAutoUpdate = !_updAuto.Checked; _cfg.Save(); };
+
+        var w = Card(page, "처음 설정", "처음 켤 때 나온 안내를 다시 엽니다: 테마 · 실행 방식 · 알림 규칙 · 폰 연결 · 업데이트 · 실험실 안내.");
+        w.Add(new Row(Btn("처음 설정 다시", async (_, _) => await RunSetup(false), glyph: Ui.GSync)));
 
         var a = Card(page, "ClaNotiNow", "Claude Code 가 일을 마치면 폰으로 알림. MIT 라이선스 · AI(Claude Code)로 만들었습니다. Anthropic 의 공식 앱이 아닙니다.");
         a.Add(new Row(
@@ -360,8 +368,21 @@ public sealed class MainForm : Form
         finally { _test.Enabled = true; RefreshLog(); }
     }
 
+    /// <summary>설정 값 → 규칙 페이지 (처음 설정 마법사가 바꾼 뒤에도)</summary>
+    void SyncRulesUi()
+    {
+        _syncing = true;
+        var r = _cfg.Rules;
+        _all.Checked = r.Mode != "each"; _each.Checked = r.Mode == "each";
+        _perm.Checked = r.PermissionAlerts; _usageSw.Checked = r.UsageAlerts; _content2.Checked = r.IncludeContent; _min.Value = Math.Clamp(r.MinSeconds, 0, 3600);
+        _server.Text = _cfg.Server;
+        _syncing = false;
+    }
+
     void SaveRules()
     {
+        if (_syncing) return;
+        _cfg.Rules.UsageAlerts = _usageSw.Checked;
         _cfg.Rules.Mode = _each.Checked ? "each" : "all";
         _cfg.Rules.PermissionAlerts = _perm.Checked;
         _cfg.Rules.IncludeContent = _content2.Checked;
@@ -391,7 +412,7 @@ public sealed class MainForm : Form
             _ => "설치형 · 포터블 · DeckNow 플러그인 중에서 고르세요.",
         };
         _deckNote.Visible = deck;
-        foreach (Control c in new Control[] { _all, _each, _perm, _content2, _min, _server }) c.Enabled = !deck;
+        foreach (Control c in new Control[] { _all, _each, _perm, _usageSw, _content2, _min, _server }) c.Enabled = !deck;
 
         string marker = deck ? RunMode.DeckMarker : Program.Marker;
         int n = HookSetup.Installed(marker);
@@ -434,6 +455,27 @@ public sealed class MainForm : Form
         bool deck = RunMode.Current(_cfg) == RunMode.DeckNow;
         string hook = HookSetup.Installed(deck ? RunMode.DeckMarker : Program.Marker) == HookSetup.Events.Length ? "후크 연결됨" : "후크 연결 필요";
         _bottomText.Text = hook + (u != null ? " · " + UsageWatch.Line(u) : "") + $" · {_cfg.PcName}";
+    }
+
+    /// <summary>처음 설정 마법사. 바꾼 값은 닫을 때 저장 (중간에 닫아도 '본 것'), 실행 방식은 '시작하기'일 때만 적용, 테마가 바뀌면 창을 새 색으로 다시 연다</summary>
+    async Task RunSetup(bool firstRun)
+    {
+        string mode = RunMode.Current(_cfg);
+        string server = _cfg.Server;
+        bool wasDark = P.Dark;
+        using (var f = new SetupForm(_cfg, mode, firstRun))
+        {
+            f.ShowDialog(this);
+            _cfg.SetupDone = true; _cfg.Save();
+            SyncRulesUi();
+            _updAuto.Checked = !_cfg.NoAutoUpdate;
+            if (_cfg.Server != server) DrawQr();
+            if (f.Finished && f.ModeChoice != mode) await ApplyMode(f.ModeChoice);
+        }
+        if (IsDisposed || !Visible) return;   // 설치형으로 옮겨 새 창을 연 경우
+        RefreshHook();
+        if (Pal.For(_cfg.Theme).Dark != wasDark) { RestartRequested = true; Program.ReopenPage = _cur; Close(); }
+        else if (_themeAuto.Checked != (_cfg.Theme == "system")) _themeAuto.Checked = _cfg.Theme == "system";
     }
 
     async Task ChooseMode(bool firstRun)

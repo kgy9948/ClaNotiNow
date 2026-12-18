@@ -51,6 +51,19 @@ public static class Program
                 bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
                 return 0;
             }
+            case "shot-setup":   // (개발용) 처음 설정 마법사의 한 단계를 화면 밖에서 그려 PNG 로: shot-setup <png> <단계 0~5> [테마]
+            {
+                ApplicationConfiguration.Initialize();
+                var cfg = Config.Load();
+                ApplyTheme(args.Length > 3 ? args[3] : cfg.Theme);
+                using var f = new SetupForm(cfg, RunMode.Current(cfg), true) { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-4000, -4000), ShowInTaskbar = false };
+                f.Show(); f.ShowStep(args.Length > 2 ? int.Parse(args[2]) : 0);
+                Application.DoEvents(); Thread.Sleep(300); Application.DoEvents();
+                using var bmp = new System.Drawing.Bitmap(f.Width, f.Height);
+                f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
+                bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                return 0;
+            }
             case "preview":   // (개발용) transcript 하나로 만든 알림을 보내지 않고 출력
             {
                 Console.OutputEncoding = Encoding.UTF8;

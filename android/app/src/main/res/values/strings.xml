@@ -197,4 +197,47 @@
     <string name="revert_all_d">Turns every lab off and restores the system values and permissions it changed</string>
     <string name="revert_done">All labs are off and everything is restored</string>
     <string name="ok">OK</string>
+
+    <!-- 1.5.0 first-run setup -->
+    <string name="setup_again">Run first-time setup again</string>
+    <string name="language">Language</string>
+    <string name="lang_auto">Auto (device)</string>
+    <string name="wiz_step">Setup · step %1$d of %2$d</string>
+    <string name="wiz_skip">Skip</string>
+    <string name="wiz_back">Back</string>
+    <string name="wiz_next">Next</string>
+    <string name="wiz_start">Get started</string>
+    <string name="wiz_welcome">Welcome to ClaNotiNow</string>
+    <string name="wiz_look_t">Look</string>
+    <string name="wiz_look_d">This phone gets an alert when Claude Code on your PC finishes or asks something. A few quick choices; you can skip any step.</string>
+    <string name="wiz_perm_t">Getting alerts</string>
+    <string name="wiz_perm_d">Allow notifications so alerts can show up. Excluding the app from battery optimization keeps them on time.</string>
+    <string name="wiz_notif">Notifications</string>
+    <string name="wiz_notif_ok">Notifications are allowed</string>
+    <string name="wiz_notif_off">Notifications are not allowed yet. Without them you only see alerts in the app list.</string>
+    <string name="wiz_notif_btn">Allow notifications</string>
+    <string name="wiz_battery">Battery</string>
+    <string name="wiz_battery_ok">Excluded from battery optimization</string>
+    <string name="wiz_boot_note">After the phone restarts, the app reconnects by itself.</string>
+    <string name="wiz_alerts_t">Alert options</string>
+    <string name="wiz_alerts_d">What the phone does by itself. Task alert rules (each session or all at once, minimum length) are set in the PC window.</string>
+    <string name="wiz_quiet_t">Quiet hours (Do Not Disturb)</string>
+    <string name="wiz_quiet_d">Alerts in this time range arrive silently and stay in the list. Off by default.</string>
+    <string name="wiz_pair_t">Connect to your PC</string>
+    <string name="wiz_pair_d">On the PC, open ClaNotiNow and scan the QR under \'Connect phone\' (or \'Copy code\' there, then \'Paste code\' here). You can also do this later.</string>
+    <string name="wiz_pair_none">Not connected yet. Get ClaNotiNow.exe for the PC from the GitHub release page.</string>
+    <string name="wiz_labs_t">Labs</string>
+    <string name="wiz_labs_d">Optional experimental features, all off. ⚙ ones show what they change and ask again before turning on.</string>
+    <string name="wiz_done_t">All set</string>
+    <string name="wiz_done_d">You can change all of this any time in Settings. To see this guide again: Settings › Help · contact › Run first-time setup again.</string>
+    <string name="wiz_on">on</string>
+    <string name="wiz_off">off</string>
+    <string name="wiz_auto">Auto</string>
+    <string name="wiz_allowed">allowed</string>
+    <string name="wiz_denied">not allowed</string>
+    <string name="wiz_sum_reset">Reset alerts</string>
+    <string name="wiz_sum_pc">PC</string>
+    <string name="wiz_not_paired">not connected yet</string>
+    <string name="wiz_none">none on</string>
+    <string name="wiz_labs_on">%1$d on</string>
 </resources>

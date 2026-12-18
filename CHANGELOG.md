@@ -1,5 +1,23 @@
 # 변경 기록 · Changelog
 
+## 1.5.0 (2026-12-18)
+
+### 처음 설정 마법사 (PC · 폰)
+- **폰 앱**: 처음 켜면 6단계 안내가 나옵니다. ① 모양 (테마 자동 · 심플 라이트 · 심플 다크, **화면 언어 자동 · 한국어 · English**) → ② 알림 받기 (알림 권한 · 배터리 최적화 제외 · 종류별 소리) → ③ 알림 옵션 (5시간 · 주간 초기화 알림, 방해 금지 시간, 업데이트 확인) → ④ PC 연결 (QR 찍기 · 코드 붙여넣기 · 테스트) → ⑤ 실험실 (기존 경고 창 그대로) → ⑥ 끝 (고른 것 요약).
+- **PC 창**: 처음 켜면 나오던 '실행 방식' 고르기를 6단계 마법사로 바꿨습니다. ① 테마 → ② 실행 방식 (설치형 · 포터블 · DeckNow) → ③ 알림 규칙 → ④ 폰 연결 (QR · 코드 복사 · 중계 서버) → ⑤ 업데이트 · 실험실 안내 → ⑥ 끝 (요약 · 테스트 알림). Windows 표시 언어를 따라 한국어 · 영어로 나옵니다.
+- 모든 단계는 **건너뛰기** 가능하고, 고르지 않으면 지금 기본값 그대로입니다. 실행 방식(설치 · 후크)은 '시작하기'를 눌렀을 때만 적용됩니다.
+- 한 번 열리면 본 것으로 쳐서 다시 뜨지 않으며, 이미 쓰던 사람에게는 업데이트 뒤에도 뜨지 않습니다. 다시 보려면 폰은 **설정 › 도움 · 문의 › 처음 설정 다시**, PC 는 **정보 · 업데이트 › 처음 설정 다시**.
+- 폰 앱 설정 › 테마에 **언어** (자동 · 한국어 · English) 추가. PC '알림 규칙'에 **사용량 경고** 켜기/끄기 추가.
+
+---
+
+### First-run setup (PC and phone)
+- **Phone app**: a 6-step guide on first launch. ① Look (theme auto · Simple Light · Simple Dark, **language auto · Korean · English**) → ② Getting alerts (notification permission, battery optimization, per-type sound) → ③ Alert options (5-hour and weekly reset alerts, quiet hours, update check) → ④ Connect to your PC (scan QR · paste code · test) → ⑤ Labs (with the same warnings as before) → ⑥ All set (summary).
+- **PC window**: the "how it runs" chooser shown on first launch is now a 6-step wizard. ① Theme → ② How it runs (installed · portable · DeckNow) → ③ Alert rules → ④ Connect your phone (QR · copy code · relay server) → ⑤ Updates and Labs → ⑥ All set (summary · test alert). It follows the Windows display language (Korean or English).
+- Every step can be **skipped**, and nothing changes unless you choose it. The run mode (install and hooks) is applied only when you press Get started.
+- It counts as seen once opened, and existing users do not get it after updating. Open it again from **Settings › Help · contact › Run first-time setup again** on the phone, or **About · Updates › Run setup again** on the PC.
+- The phone app's Theme card has a **Language** choice (auto · Korean · English). The PC Alert rules page has a **Usage warnings** switch.
+
 ## 1.4.1 (2026-12-18)
 - 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다.
 - 폰 앱도 1.4.1 로 맞췄습니다 (코드는 그대로). 1.4.0 폰에 새 버전 안내가 되풀이되던 문제를 막습니다.
