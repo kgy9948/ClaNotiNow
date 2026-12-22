@@ -142,6 +142,7 @@ class MainActivity : ComponentActivity() {
                 MaterialTheme(colorScheme = scheme(pal), shapes = shapes) { Surface(Modifier.fillMaxSize(), color = pal.window) { Screen() } }
             }
         }
+        NowBoot.play(this, savedInstanceState, when (Store.theme) { "dark" -> true; "light" -> false; else -> NowBoot.systemDark(this) })
     }
 
     // 앱을 보고 있는 동안 · 본 뒤에는 '답 안 한 질문 다시 알리기'를 멈춘다
@@ -336,6 +337,8 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
         }
         NowCard(stringResource(R.string.theme), stringResource(R.string.theme_sub)) {
             ThemeBody(ctx)
+            var boot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(NowBoot.wanted(ctx)) }
+            Toggle(stringResource(R.string.boot_anim), boot) { boot = it; NowBoot.setWanted(ctx, it) }
         }
         NowCard(stringResource(R.string.update)) {
             Toggle(stringResource(R.string.update_daily), UpdateCheck.auto) { UpdateCheck.changeAuto(it) }

@@ -240,4 +240,5 @@
     <string name="wiz_not_paired">not connected yet</string>
     <string name="wiz_none">none on</string>
     <string name="wiz_labs_on">%1$d on</string>
+    <string name="boot_anim">Play the startup animation when the app opens</string>
 </resources>

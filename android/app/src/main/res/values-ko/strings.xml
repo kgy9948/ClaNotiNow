@@ -239,4 +239,5 @@
     <string name="wiz_not_paired">아직 연결 안 함</string>
     <string name="wiz_none">켠 것 없음</string>
     <string name="wiz_labs_on">%1$d개 켬</string>
+    <string name="boot_anim">앱을 켤 때 부팅 애니메이션 보기</string>
 </resources>

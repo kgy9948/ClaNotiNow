@@ -70,6 +70,8 @@ public sealed class MainForm : Form
         timer.Start();
         SystemEvents.UserPreferenceChanged += OnSystemTheme;
         FormClosed += (_, _) => SystemEvents.UserPreferenceChanged -= OnSystemTheme;
+        NowBoot.Load = () => !_cfg.NoBootAnim; NowBoot.Save = v => { _cfg.NoBootAnim = !v; _cfg.Save(); };
+        Shown += (_, _) => NowBoot.Play(this);
         Shown += async (_, _) =>
         {
             if (!_cfg.SetupDone)
@@ -282,6 +284,11 @@ public sealed class MainForm : Form
         _themeAuto.CheckedChanged += (_, _) => SetTheme(_themeAuto.Checked ? "system" : P.Dark ? "dark" : "light");
         _tileLight.Click += (_, _) => SetTheme("light");
         _tileDark.Click += (_, _) => SetTheme("dark");
+
+        var b = Card(page, "시작 화면", null);
+        var boot = b.Add(new Switch("부팅 애니메이션", "앱을 켤 때 부팅 애니메이션 보기"));
+        boot.Checked = NowBoot.Wanted;
+        boot.CheckedChanged += (_, _) => NowBoot.Wanted = boot.Checked;
     }
 
     void BuildAbout(FlowLayoutPanel page)
