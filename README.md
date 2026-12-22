@@ -13,7 +13,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
-![Version](https://img.shields.io/badge/version-1.5.0-orange)
+![Version](https://img.shields.io/badge/version-1.6.0-orange)
 
 **[🌐 웹사이트](https://kgy9948.github.io/ClaNotiNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/ClaNotiNow/releases/latest)**
 

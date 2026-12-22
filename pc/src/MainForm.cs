@@ -27,7 +27,7 @@ public sealed class MainForm : Form
     readonly Label _sideStatus = new() { AutoSize = false, Dock = DockStyle.Bottom, Height = 76, Padding = new Padding(16, 0, 8, 14), TextAlign = ContentAlignment.BottomLeft, Font = Pal.Small };
     readonly Label _bottomText = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, Font = Pal.Body };
     readonly FlatButton _test = new("테스트 알림 보내기", FlatButton.Kind.Primary, Ui.GSend);
-    Label _homeSub, _homeHook, _hookState, _modeLabel, _modeDesc, _deckNote, _usageNote, _fiveL, _weekL, _upd;
+    Label _homeSub, _homeHook, _hookState, _modeLabel, _modeDesc, _deckNote, _usageNote, _fiveL, _weekL;
     Meter _five, _week;
     readonly PictureBox _qr = new() { SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White };
     readonly ListBox _log = new() { IntegralHeight = false, Height = 210, BorderStyle = BorderStyle.None, HorizontalScrollbar = true, Margin = new Padding(0, 4, 0, 0) };
@@ -37,8 +37,7 @@ public sealed class MainForm : Form
     readonly NumericUpDown _min = new() { Minimum = 0, Maximum = 3600, Width = 80, BorderStyle = BorderStyle.FixedSingle };
     readonly TextBox _server = new() { Width = 320, BorderStyle = BorderStyle.FixedSingle };
     ThemeTile _tileLight, _tileDark;
-    FlatButton _updCheck, _updGet;
-    Updater.Release _rel;
+    FlatButton _updCheck;
 
     public MainForm()
     {
@@ -187,7 +186,7 @@ public sealed class MainForm : Form
             Btn("테스트 알림", async (_, _) => await SendTest(), FlatButton.Kind.Primary, Ui.GSend),
             Btn("폰 연결", (_, _) => ShowPage("phone"), glyph: Ui.GPhone),
             Btn("실행 방식 바꾸기", async (_, _) => await ChooseMode(false), glyph: Ui.GSwap),
-            Btn("업데이트 확인", async (_, _) => { ShowPage("about"); await CheckUpdate(true); }, glyph: Ui.GSync)));
+            Btn("업데이트 확인", async (_, _) => await CheckUpdate(true), glyph: Ui.GSync)));
 
         var st = Card(page, "Claude Code 연결");
         _homeHook = st.Add(Ui.Text("", Pal.Bold));
@@ -289,11 +288,9 @@ public sealed class MainForm : Form
     {
         var v = Card(page, "업데이트");
         v.Add(Ui.Text("지금 버전 " + Program.Version, Pal.Bold));
-        _upd = v.Add(Ui.Sub("GitHub 의 최신 릴리스와 비교합니다."));
+        v.Add(Ui.Sub("새 버전을 ClaNotiNow 안에서 바로 받아 설치합니다."));
         _updCheck = Btn("업데이트 확인", async (_, _) => await CheckUpdate(true), glyph: Ui.GSync);
-        _updGet = Btn("받아서 설치", async (_, _) => await GetUpdate(), FlatButton.Kind.Primary, Ui.GDownload);
-        _updGet.Visible = false;
-        v.Add(new Row(_updCheck, _updGet));
+        v.Add(new Row(_updCheck));
         _updAuto = v.Add(new Switch("하루 한 번 자동으로 확인", "창을 열 때 새 버전이 있는지 봅니다"));
         _updAuto.Checked = !_cfg.NoAutoUpdate;
         _updAuto.CheckedChanged += (_, _) => { _cfg.NoAutoUpdate = !_updAuto.Checked; _cfg.Save(); };
@@ -543,44 +540,27 @@ public sealed class MainForm : Form
         RefreshHook(); RefreshLog();
     }
 
+    /// <summary>manual = 업데이트 창을 바로 엶 · 아니면 조용히 확인해 새 버전이 있을 때만 엶</summary>
     async Task CheckUpdate(bool manual)
     {
-        _updCheck.Enabled = false; _upd.ForeColor = P.SubText;
-        _upd.Text = "확인 중…";
-        var r = await Updater.LatestAsync();
-        _updCheck.Enabled = true;
-        if (r.Error != null) { _upd.Text = manual ? "확인하지 못했습니다: " + r.Error : "GitHub 의 최신 릴리스와 비교합니다."; return; }
+        var info = UpdateInfo();
+        if (manual) { NamuLabs.UpdateCore.Show(this, info); return; }
+        var r = await NamuLabs.UpdateCore.Latest(info);
+        if (r.Error != null || IsDisposed) return;
         Updater.MarkChecked(r.VerText);
-        _rel = r;
-        if (r.Newer)
-        {
-            _upd.ForeColor = P.Accent;
-            _upd.Text = $"새 버전 {r.VerText} 이 나왔습니다" + (r.ExeUrl == null ? " · 릴리스에 실행 파일이 없어 사이트에서 받아 주세요." : "");
-            _updGet.Text = r.ExeUrl != null ? "받아서 설치" : "릴리스 열기";
-            _updGet.Visible = true;
-            if (!manual) ShowPage("about");
-        }
-        else { _upd.Text = $"최신 버전입니다 (GitHub {r.VerText})"; _updGet.Visible = false; }
+        if (r.Ver > Updater.Current) NamuLabs.UpdateCore.Show(this, info, r);
     }
 
-    async Task GetUpdate()
+    NamuLabs.UpdateInfo UpdateInfo()
     {
-        if (_rel == null) return;
-        if (_rel.ExeUrl == null) { Open(_rel.Url); return; }
-        _updGet.Enabled = _updCheck.Enabled = false;
-        try
+        bool en = !System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ko");
+        return new()
         {
-            string path = await Updater.DownloadAsync(_rel, new Progress<int>(p => _upd.Text = $"새 버전 {_rel.VerText} 받는 중… {p}%"));
-            _upd.Text = "설치하는 중… 창이 잠깐 닫혔다가 다시 열립니다.";
-            Log.Write($"업데이트 {_rel.VerText} 받음");
-            Updater.Launch(path);
-            Close();
-        }
-        catch (Exception ex)
-        {
-            _upd.Text = "받지 못했습니다: " + ex.Message;
-            _updGet.Enabled = _updCheck.Enabled = true;
-        }
+            App = "ClaNotiNow", Version = Updater.Current.ToString(3), English = en, Dark = P.Dark, Accent = Color.FromArgb(47, 168, 102), Font = Pal.Body,
+            Note = en ? "Alerts from Claude Code pause for a few seconds while it installs. Your phone stays paired, and hooks and settings are kept. Update the phone app separately on the phone."
+                : "설치하는 몇 초 동안 Claude Code 알림이 멈춥니다. 연결한 폰 · 후크 · 설정은 그대로라 QR 을 다시 찍지 않아도 됩니다. 폰 앱은 폰에서 따로 업데이트하세요.",
+            Asset = n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase), Apply = Updater.Launch, Quit = Close
+        };
     }
 
     void RefreshLog()

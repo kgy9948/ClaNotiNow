@@ -163,7 +163,7 @@ public static class Program
         {
             Log.Write("업데이트 오류 " + ex.Message);
             ApplicationConfiguration.Initialize();
-            MessageBox.Show("업데이트를 마치지 못했습니다: " + ex.Message + "\n\n" + Updater.ReleasesUrl + " 에서 직접 받아 주세요.", "ClaNotiNow");
+            MessageBox.Show("업데이트를 마치지 못했습니다: " + ex.Message + "\n\nClaNotiNow 를 다시 열어 업데이트를 한 번 더 눌러 주세요.", "ClaNotiNow");
             return 1;
         }
     }

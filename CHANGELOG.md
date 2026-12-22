@@ -1,5 +1,13 @@
 # 변경 기록 · Changelog
 
+## 1.6.0 (2026-12-22) — 앱 안에서 업데이트 · 깜빡임 고침 · In-app updates, flicker fixes
+- **업데이트를 ClaNotiNow 안에서 끝냅니다**: 새 업데이트 창에서 달라진 점을 보고 '지금 업데이트' 를 누르면 받기 · 설치 · 다시 열기까지 합니다. 브라우저를 열지 않습니다. 연결한 폰과 후크 · 설정은 그대로 남습니다
+- **페이지를 바꿀 때 깜빡이던 것 고침**: 예전에는 덜 그려진 화면이 최대 0.1초 동안 조각조각 보였습니다. 이제 다 그린 뒤 한 번에 바뀝니다
+
+---
+- **Updates finish inside ClaNotiNow**: the new update window shows what changed, then downloads, installs and reopens the app. No browser; your paired phone, hooks and settings are kept
+- **No more flicker when switching pages**: half-drawn pages used to show for up to 0.1 s; the new page now appears all at once
+
 ## 1.5.0 (2026-12-18)
 
 ### 처음 설정 마법사 (PC · 폰)
