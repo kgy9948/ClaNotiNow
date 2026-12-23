@@ -1,5 +1,15 @@
 # 변경 기록 · Changelog
 
+## 1.8.0 (2026-12-24) — 모두 끝나면 내가 정한 말로 · Your own text when everything is done
+- **모든 작업이 끝났을 때 정해 둔 글을 알림으로**: 진행 중인 세션이 하나도 없으면 정한 글이 알림 제목으로 뜹니다 (기본 "모든 작업이 끝났습니다."). 무엇을 했는지는 그 아래에 나옵니다. '알림 규칙' 페이지에서 켜고 끄거나 글을 바꾸고, 폰으로 보내 볼 수 있습니다
+- 고침: Claude 가 뒤에서 에이전트를 돌리는 동안에도 '작업 완료' 알림이 오던 것. 이제 뒤의 작업까지 끝난 뒤에 알립니다
+- 명령줄: `ClaNotiNow done [내용]` · `ClaNotiNow alldone on|off|text <글>`
+
+---
+- **Your own text when everything is done**: when no session is working any more, the text you chose is the alert's title (default "모든 작업이 끝났습니다."), with the summaries below it. Turn it on or off, change it and try it on the Alert rules page
+- Fixed: "done" alerts arrived while Claude still had agents running in the background. The alert now waits for them
+- Command line: `ClaNotiNow done [text]` · `ClaNotiNow alldone on|off|text <text>`
+
 ## 1.7.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
 - **앱을 켤 때 짧은 부팅 애니메이션**: 종이 흔들리고 알림 점이 켜집니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
 - **끄기**: 테마 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다

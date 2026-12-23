@@ -34,7 +34,7 @@ public sealed class SetupForm : Form
     // ② 실행 방식
     (string mode, Radio rb)[] _modes;
     // ③ 규칙
-    Radio _all, _each; Switch _perm, _content, _usage;
+    Radio _all, _each; Switch _perm, _content, _usage, _allDone;
     readonly NumericUpDown _min = new() { Minimum = 0, Maximum = 3600, Width = 80, BorderStyle = BorderStyle.FixedSingle };
     // ④ 폰 연결
     readonly PictureBox _qr = new() { SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, Dock = DockStyle.Fill };
@@ -205,12 +205,14 @@ public sealed class SetupForm : Form
         _each = c.Add(new Radio(T("세션 하나가 끝날 때마다", "Every time a session finishes"), T("세션마다 따로 보냅니다.", "A separate alert for each session.")));
         c.Add(new Row(Ui.Text(T("이보다 짧은 작업은 알리지 않기 (초)", "Skip tasks shorter than (seconds)"), m: new Padding(0, 8, 10, 0)), Ui.Input(_min)));
         c.Add(Ui.Sub(T("질문이 있거나 답을 기다리면 다른 세션이 돌고 있어도 바로 알립니다.", "Questions and waiting-for-answer alerts are always sent right away.")));
+        _allDone = c.Add(new Switch(T("모든 작업이 끝나면 정해 둔 글로 알리기", "Use my own text when everything is done"), T("글은 '알림 규칙' 페이지에서 바꿉니다. 지금: ", "Change the text on the Alert rules page. Now: ") + r.AllDoneTitle()));
         var c2 = Card(page, T("그 밖의 알림", "Other alerts"));
         _perm = c2.Add(new Switch(T("권한 확인을 기다릴 때도 알림", "Alert when waiting for permission"), T("명령 실행 허락을 기다릴 때", "When Claude waits for you to allow a command")));
         _usage = c2.Add(new Switch(T("사용량 경고", "Usage warnings"), T("5시간 · 주간 사용량이 80 · 90 · 99 · 100% 를 넘을 때 (터미널 Claude Code 의 statusline 으로 받음)", "When 5-hour or weekly usage passes 80 · 90 · 99 · 100% (from Claude Code's statusline in a terminal)")));
         _content = c2.Add(new Switch(T("요약 · 질문 내용을 알림에 넣기", "Include summaries and questions"), T("끄면 세션 이름과 종류만 보냅니다 (내용은 늘 암호화)", "Off sends only the session name and kind (content is always encrypted)")));
         _all.Checked = r.Mode != "each"; _each.Checked = r.Mode == "each";
         _min.Value = Math.Clamp(r.MinSeconds, 0, 3600);
+        _allDone.Checked = r.AllDoneAlert; _allDone.CheckedChanged += (_, _) => r.AllDoneAlert = _allDone.Checked;
         _perm.Checked = r.PermissionAlerts; _usage.Checked = r.UsageAlerts; _content.Checked = r.IncludeContent;
         _all.CheckedChanged += (_, _) => r.Mode = _each.Checked ? "each" : "all";
         _min.ValueChanged += (_, _) => r.MinSeconds = (int)_min.Value;

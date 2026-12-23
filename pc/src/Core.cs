@@ -75,6 +75,13 @@ public sealed class Rules
     public bool UsageAlerts { get; set; } = true;
     /// <summary>이 비율을 넘을 때마다 한 번씩 알림 (주황 · 빨강 · 99 · 100)</summary>
     public int[] UsageLevels { get; set; } = { 80, 90, 99, 100 };
+    /// <summary>모든 작업이 끝났을 때(진행 중인 세션도, 뒤에서 도는 작업도 없을 때) 정해 둔 말을 알림 제목으로 띄움</summary>
+    public bool AllDoneAlert { get; set; } = true;
+    public const string AllDoneDefault = "모든 작업이 끝났습니다.";
+    public const int AllDoneMax = 80;
+    /// <summary>그때 띄울 말 (비우면 기본 문구)</summary>
+    public string AllDoneText { get; set; } = AllDoneDefault;
+    public string AllDoneTitle() { string s = Regex.Replace(AllDoneText ?? "", @"\s+", " ").Trim(); return s.Length == 0 ? AllDoneDefault : s.Length > AllDoneMax ? s[..AllDoneMax] : s; }
 }
 
 /// <summary>Claude Code 가 후크 명령의 stdin 으로 넘기는 JSON</summary>
@@ -82,17 +89,27 @@ public sealed class HookInput
 {
     public string Event, SessionId, TranscriptPath, Cwd, Message, NotificationType, ToolName;
     public JsonObject ToolInput;
+    /// <summary>턴은 끝났지만 뒤에서 아직 도는 에이전트 수. 끝나면 세션이 다시 깨어남</summary>
+    public int Agents;
+    /// <summary>뒤에서 아직 도는 명령 수 (개발 서버처럼 끝나지 않는 것일 수 있어 따로 셈)</summary>
+    public int Shells;
     public static HookInput Parse(string json)
     {
         var o = JsonNode.Parse(json) as JsonObject ?? throw new FormatException("후크 입력이 JSON 객체가 아닙니다");
         string S(string k) => o[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+        var bg = (o["background_tasks"] as JsonArray)?.OfType<JsonObject>().Where(Running).ToList() ?? new();
+        int shells = bg.Count(IsShell);
         return new HookInput
         {
             Event = S("hook_event_name"), SessionId = S("session_id"), TranscriptPath = S("transcript_path"),
             Cwd = S("cwd"), Message = S("message"), NotificationType = S("notification_type"),
             ToolName = S("tool_name"), ToolInput = o["tool_input"] as JsonObject,
+            Shells = shells, Agents = bg.Count - shells,
         };
     }
+    static bool IsShell(JsonObject t) => t["agent_type"] == null && (t["command"] != null || t["type"] is JsonValue v && v.TryGetValue<string>(out var s) && Regex.IsMatch(s, "bash|shell|monitor|command", RegexOptions.IgnoreCase));
+    /// <summary>끝난 작업만 뺀다. 상태를 모르면 도는 것으로 봄</summary>
+    static bool Running(JsonObject t) => !(t["status"] is JsonValue v && v.TryGetValue<string>(out var s) && s.ToLowerInvariant() is "completed" or "complete" or "failed" or "killed" or "stopped" or "cancelled" or "canceled" or "done" or "exited" or "error");
 }
 
 /// <summary>transcript(.jsonl) 에서 마지막 턴을 읽은 결과</summary>
@@ -237,6 +254,14 @@ public sealed class Tracker
     public void MarkBusy(string sid, string title)
         => File.WriteAllText(Path.Combine(_busy, Safe(sid)), JsonSerializer.Serialize(new { start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), title }));
 
+    /// <summary>진행 중 표시가 있으면 시작 시각은 그대로 두고 아직 살아 있다고 적음 (오래된 표시로 지워지지 않게)</summary>
+    public void KeepBusy(string sid, string title)
+    {
+        string f = Path.Combine(_busy, Safe(sid));
+        try { if (File.Exists(f)) { File.SetLastWriteTimeUtc(f, DateTime.UtcNow); return; } } catch { }
+        MarkBusy(sid, title);
+    }
+
     /// <summary>진행 중 표시를 지우고, 시작 시각을 돌려준다 (없으면 null)</summary>
     public DateTimeOffset? Finish(string sid)
     {
@@ -347,7 +372,10 @@ public static class Composer
         // transcript 가 아직 다 안 써졌을 수 있어 잠깐 기다렸다가 다시 읽는다
         var t = Transcript.Read(h.TranscriptPath);
         for (int i = 0; i < 3 && !t.HasAssistant; i++) { Thread.Sleep(300); t = Transcript.Read(h.TranscriptPath); }
-        var startedAt = tr.Finish(h.SessionId) ?? t.Start;
+        // 턴은 끝났어도 뒤에서 도는 작업이 있으면 세션은 아직 진행 중이다. 그 작업이 끝나면 Claude 가 다시 깨어나고, 마지막 턴에서 알린다
+        bool working = h.Agents > 0;
+        DateTimeOffset? startedAt = t.Start;
+        if (working) tr.KeepBusy(h.SessionId, TitleOf(t, h.Cwd)); else startedAt = tr.Finish(h.SessionId) ?? t.Start;
         int dur = startedAt is { } s ? (int)Math.Max(0, ((t.End ?? DateTimeOffset.UtcNow) - s).TotalSeconds) : 0;
         var a = FromTurn(t, h.Cwd, dur, r.IncludeContent);
         bool question = a.Ask != null || t.Blocked;
@@ -360,7 +388,11 @@ public static class Composer
             return a;
         }
         if (r.Mode == "each")
-            return dur >= r.MinSeconds || dur == 0 ? a : null;
+        {
+            if (dur < r.MinSeconds && dur != 0) return null;
+            return !working && tr.OthersBusy(h.SessionId, r.StaleHours).Count == 0 ? AllDone(a, r, h.Shells) : a;
+        }
+        if (working) return null;
 
         // all: 다른 세션이 아직 돌고 있으면 모아 두기만
         tr.Queue(h.SessionId, a);
@@ -369,9 +401,21 @@ public static class Composer
         var done = tr.TakeQueue();
         if (done.Count == 0) return null;
         if (done.Max(x => x.Dur) < r.MinSeconds && done.All(x => x.Dur > 0)) return null;
-        if (done.Count == 1) return done[0];
-        return Merge(done);
+        return AllDone(done.Count == 1 ? done[0] : Merge(done), r, h.Shells);
     }
+
+    /// <summary>남은 작업이 하나도 없을 때: 사용자가 정한 말을 제목으로, 원래 제목은 요약 첫 줄로</summary>
+    static Alert AllDone(Alert a, Rules r, int shells)
+    {
+        if (!r.AllDoneAlert) return a;
+        if (shells > 0) { a.How = (a.How == null ? "" : a.How + " · ") + $"뒤에서 명령 {shells}개가 아직 실행 중"; return a; }   // 다 끝났다고 말하지 않음
+        string was = a.Title;
+        a.Kind = "all"; a.Title = r.AllDoneTitle();
+        a.Body = r.IncludeContent ? Cut(was + (a.Body.Length > 0 ? "\n" + a.Body : ""), 700) : was;
+        return a;
+    }
+    /// <summary>지금 바로 보낼 '모두 끝났어요' 알림 (명령줄 done · 미리 보내 보기)</summary>
+    public static Alert AllDoneNow(Rules r, string body) => new() { Kind = "all", Title = r.AllDoneTitle(), Body = string.IsNullOrWhiteSpace(body) ? "진행 중인 작업이 없습니다" : Cut(body.Trim(), 700) };
 
     /// <summary>세션 하나가 끝났을 때의 알림</summary>
     public static Alert FromTurn(TurnInfo t, string cwd, int dur, bool content)

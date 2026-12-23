@@ -32,7 +32,8 @@ public sealed class MainForm : Form
     readonly PictureBox _qr = new() { SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White };
     readonly ListBox _log = new() { IntegralHeight = false, Height = 210, BorderStyle = BorderStyle.None, HorizontalScrollbar = true, Margin = new Padding(0, 4, 0, 0) };
     Radio _all, _each;
-    Switch _perm, _content2, _usageSw, _themeAuto, _updAuto;
+    readonly TextBox _allDoneText = new() { MaxLength = Rules.AllDoneMax, Width = 420, BorderStyle = BorderStyle.FixedSingle };
+    Switch _allDone, _perm, _content2, _usageSw, _themeAuto, _updAuto;
     bool _syncing;
     readonly NumericUpDown _min = new() { Minimum = 0, Maximum = 3600, Width = 80, BorderStyle = BorderStyle.FixedSingle };
     readonly TextBox _server = new() { Width = 320, BorderStyle = BorderStyle.FixedSingle };
@@ -253,10 +254,17 @@ public sealed class MainForm : Form
         _usageSw = c.Add(new Switch("사용량 경고", "5시간 · 주간 사용량이 80 · 90 · 99 · 100% 를 넘을 때 (터미널 Claude Code 의 statusline 으로 받음)"));
         _content2 = c.Add(new Switch("요약 · 질문 내용을 알림에 넣기", "끄면 세션 이름과 종류만 보냅니다"));
 
+        var d = Card(page, "모든 작업이 끝났을 때", "진행 중인 세션도, 뒤에서 도는 에이전트도 없으면 아래 글을 알림 제목으로 띄웁니다. 무엇을 했는지는 그 아래에 그대로 나옵니다.");
+        _allDone = d.Add(new Switch("정해 둔 글로 알리기", "끄면 '작업 완료 · 세션 이름'으로 알립니다"));
+        d.Add(Ui.Input(_allDoneText));
+        d.Add(new Row(Btn("저장", (_, _) => SaveAllDone(true), FlatButton.Kind.Primary), Btn("기본 문구로", (_, _) => { _allDoneText.Text = Rules.AllDoneDefault; SaveAllDone(true); }), _allDoneTest = Btn("폰으로 보내 보기", async (_, _) => await TestAllDone())));
+
         var s = Card(page, "중계 서버", "기본은 공개 ntfy.sh. 직접 운영하는 ntfy 서버로 바꿀 수 있습니다. 바꾸면 폰에서 QR 을 다시 찍어야 합니다.");
         s.Add(Ui.Input(_server));
 
         SyncRulesUi();
+        _allDone.CheckedChanged += (_, _) => { _allDoneText.Enabled = _allDone.Checked; SaveRules(); };
+        _allDoneText.Leave += (_, _) => SaveAllDone(false);
         _all.CheckedChanged += (_, _) => SaveRules();
         _perm.CheckedChanged += (_, _) => SaveRules();
         _usageSw.CheckedChanged += (_, _) => SaveRules();
@@ -379,6 +387,7 @@ public sealed class MainForm : Form
         var r = _cfg.Rules;
         _all.Checked = r.Mode != "each"; _each.Checked = r.Mode == "each";
         _perm.Checked = r.PermissionAlerts; _usageSw.Checked = r.UsageAlerts; _content2.Checked = r.IncludeContent; _min.Value = Math.Clamp(r.MinSeconds, 0, 3600);
+        _allDone.Checked = _allDoneText.Enabled = r.AllDoneAlert; _allDoneText.Text = r.AllDoneTitle();
         _server.Text = _cfg.Server;
         _syncing = false;
     }
@@ -390,8 +399,22 @@ public sealed class MainForm : Form
         _cfg.Rules.Mode = _each.Checked ? "each" : "all";
         _cfg.Rules.PermissionAlerts = _perm.Checked;
         _cfg.Rules.IncludeContent = _content2.Checked;
+        _cfg.Rules.AllDoneAlert = _allDone.Checked;
         _cfg.Rules.MinSeconds = (int)_min.Value;
         _cfg.Save();
+    }
+
+    FlatButton _allDoneTest;
+    void SaveAllDone(bool tell)
+    {
+        _cfg.Rules.AllDoneText = _allDoneText.Text; _cfg.Rules.AllDoneText = _allDoneText.Text = _cfg.Rules.AllDoneTitle(); _cfg.Save();
+        if (tell) Toast("저장했습니다: " + _cfg.Rules.AllDoneText);
+    }
+    async Task TestAllDone()
+    {
+        SaveAllDone(false); _allDoneTest.Enabled = false;
+        try { string r = await Relay.SendAsync(Composer.AllDoneNow(_cfg.Rules, "보내 보기입니다. 실제로는 여기에 세션별 요약이 나옵니다."), _cfg); Log.Write("test  " + r); Toast(r == "보냄" ? "폰으로 보냈습니다" : r); }
+        finally { _allDoneTest.Enabled = true; RefreshLog(); }
     }
 
     void DrawQr()
@@ -416,7 +439,7 @@ public sealed class MainForm : Form
             _ => "설치형 · 포터블 · DeckNow 플러그인 중에서 고르세요.",
         };
         _deckNote.Visible = deck;
-        foreach (Control c in new Control[] { _all, _each, _perm, _usageSw, _content2, _min, _server }) c.Enabled = !deck;
+        foreach (Control c in new Control[] { _all, _each, _allDone, _allDoneText, _allDoneTest, _perm, _usageSw, _content2, _min, _server }) c.Enabled = !deck;
 
         string marker = deck ? RunMode.DeckMarker : Program.Marker;
         int n = HookSetup.Installed(marker);

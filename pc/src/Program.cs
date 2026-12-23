@@ -2,6 +2,8 @@
 //   ClaNotiNow.exe            설정 창 (페어링 QR · 후크 설치 · 알림 규칙 · 테스트)
 //   ClaNotiNow.exe hook       Claude Code 후크 (stdin 으로 이벤트 JSON) → 필요하면 폰으로 보냄. 늘 0 으로 끝남
 //   ClaNotiNow.exe test       테스트 알림 한 건 보내기
+//   ClaNotiNow.exe done [내용]              '모든 작업이 끝났을 때' 알림을 지금 보내기
+//   ClaNotiNow.exe alldone [on|off|text <띄울 말>|text --reset]   그 알림 켜기 · 끄기 · 말 바꾸기 (아무것도 없으면 지금 설정)
 //   ClaNotiNow.exe mode installed|portable|decknow   실행 방식 바꾸기 (창 없이)
 //   ClaNotiNow.exe uninstall  설치형 제거 ('설정 › 앱'의 제거 버튼이 부름)
 //   ClaNotiNow.exe decode <메시지>   (개발용) 암호문을 풀어 JSON 으로 출력
@@ -28,6 +30,8 @@ public static class Program
             case "hook": return Hook();
             case "statusline": return StatusLine();
             case "test": return Test();
+            case "done": return Send(Composer.AllDoneNow(Config.Load().Rules, string.Join(" ", args.Skip(1))));
+            case "alldone": return AllDone(args.Skip(1).ToArray());
             case "apply-update": return ApplyUpdate(args);
             case "mode": return SetMode(args.Length > 1 ? args[1].ToLowerInvariant() : "");
             case "uninstall": return Uninstall(args.Contains("--quiet"));
@@ -233,11 +237,29 @@ public static class Program
         Ask = "변경 사항을 커밋할까요?", Options = new() { "커밋", "나중에" },
     };
 
-    static int Test()
+    /// <summary>'모든 작업이 끝났을 때' 알림 설정을 명령줄에서</summary>
+    static int AllDone(string[] a)
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        var c = Config.Load();
+        switch (a.Length == 0 ? "" : a[0].ToLowerInvariant())
+        {
+            case "": break;
+            case "on": c.Rules.AllDoneAlert = true; c.Save(); break;
+            case "off": c.Rules.AllDoneAlert = false; c.Save(); break;
+            case "text" when a.Length > 1: c.Rules.AllDoneText = a[1] == "--reset" ? Rules.AllDoneDefault : string.Join(" ", a.Skip(1)); c.Rules.AllDoneText = c.Rules.AllDoneTitle(); c.Save(); break;
+            default: Console.Error.WriteLine("alldone [on|off|text <띄울 말>|text --reset]"); return 1;
+        }
+        Console.WriteLine((c.Rules.AllDoneAlert ? "켜짐 · " : "꺼짐 · ") + c.Rules.AllDoneTitle());
+        return 0;
+    }
+
+    static int Test() => Send(TestAlert());
+    static int Send(Alert a)
     {
         var cfg = Config.Load();
-        string r = Relay.SendAsync(TestAlert(), cfg).GetAwaiter().GetResult();
-        Log.Write("test  " + r);
+        string r = Relay.SendAsync(a, cfg).GetAwaiter().GetResult();
+        Log.Write($"{a.Kind,-5} {r} · {a.Title}");
         Console.WriteLine(r);
         return r == "보냄" ? 0 : 1;
     }
