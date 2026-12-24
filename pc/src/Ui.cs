@@ -18,8 +18,8 @@ public sealed class Pal
     public static readonly Pal Light = new()
     {
         Window = C(0xF5F6FA), Surface = C(0xFFFFFF), Surface2 = C(0xF0F1F6), Border = C(0xE3E5EC),
-        Text = C(0x15171C), SubText = C(0x6A6F7E), Accent = C(0x22935A), AccentHover = C(0x2AA366), AccentText = Color.White,
-        Sidebar = C(0xFFFFFF), SidebarText = C(0x4B5060), SidebarSel = C(0xE7F5EC), SidebarSelText = C(0x1B7A4A),
+        Text = C(0x15171C), SubText = C(0x6A6F7E), Accent = C(0x2C7A2E), AccentHover = C(0x37933A), AccentText = Color.White,
+        Sidebar = C(0xFFFFFF), SidebarText = C(0x4B5060), SidebarSel = C(0xE8F3E8), SidebarSelText = C(0x256827),
         Input = C(0xFFFFFF), InputBorder = C(0xDADDE6), Hover = C(0xF0F1F6), Pressed = C(0xE6E8EF),
         Danger = C(0xDC3545), Good = C(0x2EA043), Warn = C(0xD68C00),
     };
@@ -27,7 +27,7 @@ public sealed class Pal
     {
         Dark = true,
         Window = C(0x111215), Surface = C(0x1B1C21), Surface2 = C(0x24262D), Border = C(0x2E3038),
-        Text = C(0xECECF1), SubText = C(0x9A9CAA), Accent = C(0x2FA463), AccentHover = C(0x3AB872), AccentText = Color.White,
+        Text = C(0xECECF1), SubText = C(0x9A9CAA), Accent = C(0x3EAB40), AccentHover = C(0x55BD57), AccentText = C(0x101114),
         Sidebar = C(0x0C0D10), SidebarText = C(0xA9ABB8), SidebarSel = C(0x1F2027), SidebarSelText = C(0xFFFFFF),
         Input = C(0x24262D), InputBorder = C(0x363945), Hover = C(0x2A2C34), Pressed = C(0x32343D),
         Danger = C(0xFF5D6C), Good = C(0x46D17E), Warn = C(0xFFC14D),

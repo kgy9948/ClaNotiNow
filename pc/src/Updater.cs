@@ -6,7 +6,7 @@ namespace ClaNotiNow;
 
 public static class Updater
 {
-    public const string Repo = "kgy9948/ClaNotiNow";
+    public const string Repo = "kgy9948/PingMen";
     public const string ReleasesUrl = "https://github.com/" + Repo + "/releases";
 
     public static Version Current => System.Version.TryParse(Program.Version, out var v) ? new Version(v.Major, v.Minor, Math.Max(0, v.Build)) : new Version(0, 0, 0);
@@ -27,6 +27,8 @@ public static class Updater
     public static void Launch(string newExe)
     {
         string me = Path.GetFullPath(Application.ExecutablePath);
-        Process.Start(new ProcessStartInfo(newExe) { UseShellExecute = false, ArgumentList = { "apply-update", Environment.ProcessId.ToString(), me } });
+        var psi = new ProcessStartInfo(newExe) { UseShellExecute = false, ArgumentList = { "apply-update", Environment.ProcessId.ToString(), me } };
+        if (!Config.Load().Relaunch) psi.ArgumentList.Add("no-open");   // 설정 '업데이트한 뒤 다시 켜기' 를 끈 경우
+        Process.Start(psi);
     }
 }

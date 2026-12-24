@@ -48,7 +48,7 @@ public sealed class SetupForm : Form
     {
         _cfg = cfg; _curMode = currentMode;
         var p = Pal.Cur;
-        Text = T("ClaNotiNow · 처음 설정", "ClaNotiNow · Setup");
+        Text = T("PingMen · 처음 설정", "PingMen · Setup");
         Font = Pal.Body; BackColor = p.Window; ForeColor = p.Text;
         FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
         StartPosition = firstRun ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
@@ -142,7 +142,7 @@ public sealed class SetupForm : Form
     // ① 모양
     void BuildLook()
     {
-        var page = Step(T("ClaNotiNow 에 오신 것을 환영합니다", "Welcome to ClaNotiNow"),
+        var page = Step(T("PingMen 에 오신 것을 환영합니다", "Welcome to PingMen"),
             T("Claude Code 가 일을 마치거나 질문하면 폰으로 알려 드립니다. 몇 가지만 고르면 되고, 어느 단계든 건너뛰어도 됩니다 (지금 기본값 그대로).",
               "Your phone gets an alert when Claude Code finishes or asks something. A few quick choices; you can skip any step (the defaults stay as they are)."));
         var c = Card(page, T("창 테마", "Window theme"), T("Now 앱 공통의 심플 라이트 · 심플 다크. '시작하기'를 누르거나 이 창을 닫으면 적용됩니다.",
@@ -169,8 +169,8 @@ public sealed class SetupForm : Form
     void BuildMode()
     {
         var page = Step(T("실행 방식", "How it runs"),
-            T("ClaNotiNow 는 늘 켜져 있지 않고 Claude Code 가 부를 때만 0.5초 실행됩니다. 어디에 둘지 고르세요. '시작하기'를 누르면 고른 방식으로 설치하고 Claude Code 후크를 겁니다 (~/.claude/settings.json 은 바꾸기 전에 백업). 건너뛰면 아무것도 바꾸지 않습니다.",
-              "ClaNotiNow does not stay running; Claude Code starts it for half a second when needed. Choose where it lives. Get started installs it that way and adds the Claude Code hooks (~/.claude/settings.json is backed up first). Skipping changes nothing."));
+            T("PingMen 은 늘 켜져 있지 않고 Claude Code 가 부를 때만 0.5초 실행됩니다. 어디에 둘지 고르세요. '시작하기'를 누르면 고른 방식으로 설치하고 Claude Code 후크를 겁니다 (~/.claude/settings.json 은 바꾸기 전에 백업). 건너뛰면 아무것도 바꾸지 않습니다.",
+              "PingMen does not stay running; Claude Code starts it for half a second when needed. Choose where it lives. Get started installs it that way and adds the Claude Code hooks (~/.claude/settings.json is backed up first). Skipping changes nothing."));
         var card = Card(page);
         _modes = new[]
         {
@@ -180,9 +180,9 @@ public sealed class SetupForm : Form
             (RunMode.Portable, card.Add(new Radio(T("포터블", "Portable"),
                 T("설치하지 않고 이 exe 가 있는 폴더에서 씁니다. 설정 · 기록도 같은 폴더에 둡니다. exe 를 옮기면 '후크 설치'를 다시 눌러 주세요.",
                   "No install: runs from the folder this exe is in, with settings and logs next to it. If you move the exe, press Install hooks again.")))),
-            (RunMode.DeckNow, card.Add(new Radio(T("DeckNow 플러그인", "DeckNow plugin"),
-                T("이 PC 의 DeckNow 가 알림을 보냅니다. 규칙도 DeckNow 앱 › 설정 › 실험실 › 'Claude Code 알림'에서 고릅니다 (DeckNow 가 켜져 있어야 함).",
-                  "DeckNow on this PC sends the alerts; rules are set in the DeckNow app › Settings › Labs › Claude Code alerts (DeckNow must be running).")))),
+            (RunMode.DeckNow, card.Add(new Radio(T("TapDeck 플러그인", "TapDeck plugin"),
+                T("이 PC 의 TapDeck 이 알림을 보냅니다. 규칙도 TapDeck 앱 › 설정 › 실험실 › 'Claude Code 알림'에서 고릅니다 (TapDeck 이 켜져 있어야 함).",
+                  "TapDeck on this PC sends the alerts; rules are set in the TapDeck app › Settings › Labs › Claude Code alerts (TapDeck must be running).")))),
         };
         foreach (var (_, rb) in _modes) rb.Height = 64;
         (_modes.FirstOrDefault(o => o.mode == _curMode).rb ?? _modes[0].rb).Checked = true;
@@ -192,7 +192,7 @@ public sealed class SetupForm : Form
 
     static string ModeName(string m) => m switch
     {
-        RunMode.Installed => T("설치형", "Installed"), RunMode.Portable => T("포터블", "Portable"), RunMode.DeckNow => T("DeckNow 플러그인", "DeckNow plugin"), _ => T("아직 고르지 않음", "not chosen yet"),
+        RunMode.Installed => T("설치형", "Installed"), RunMode.Portable => T("포터블", "Portable"), RunMode.DeckNow => T("TapDeck 플러그인", "TapDeck plugin"), _ => T("아직 고르지 않음", "not chosen yet"),
     };
 
     // ③ 알림 규칙 (자주 바꾸는 것)
@@ -219,7 +219,7 @@ public sealed class SetupForm : Form
         _perm.CheckedChanged += (_, _) => r.PermissionAlerts = _perm.Checked;
         _usage.CheckedChanged += (_, _) => r.UsageAlerts = _usage.Checked;
         _content.CheckedChanged += (_, _) => r.IncludeContent = _content.Checked;
-        page.Controls.Add(Ui.Sub(T("DeckNow 플러그인으로 쓰면 이 규칙 대신 DeckNow 앱의 규칙을 씁니다.", "With the DeckNow plugin, the rules in the DeckNow app are used instead."), new Padding(2, 0, 0, 0)));
+        page.Controls.Add(Ui.Sub(T("TapDeck 플러그인으로 쓰면 이 규칙 대신 TapDeck 앱의 규칙을 씁니다.", "With the TapDeck plugin, the rules in the TapDeck app are used instead."), new Padding(2, 0, 0, 0)));
         Fit(page);
     }
 
@@ -227,8 +227,8 @@ public sealed class SetupForm : Form
     void BuildPhone()
     {
         var page = Step(T("폰 연결", "Connect your phone"),
-            T("폰에 ClaNotiNow 앱(Android 8.0 이상)을 설치하고 'QR 찍기'로 이 코드를 찍으세요. 나중에 '폰 연결' 페이지에서 해도 됩니다.",
-              "Install the ClaNotiNow app on your phone (Android 8.0+) and use Scan QR on this code. You can also do this later on the Connect phone page."));
+            T("폰에 PingMen 앱(Android 8.0 이상)을 설치하고 'QR 찍기'로 이 코드를 찍으세요. 나중에 '폰 연결' 페이지에서 해도 됩니다.",
+              "Install the PingMen app on your phone (Android 8.0+) and use Scan QR on this code. You can also do this later on the Connect phone page."));
         var c = Card(page);
         var frame = new Panel { Size = new Size(220, 220), BackColor = Color.White, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(8) };
         frame.Controls.Add(_qr);

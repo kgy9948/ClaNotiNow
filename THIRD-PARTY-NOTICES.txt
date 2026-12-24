@@ -1,8 +1,8 @@
-ClaNotiNow — third-party notices
+PingMen — third-party notices
 
-ClaNotiNow itself is MIT licensed (see LICENSE). It includes or links the components below.
+PingMen itself is MIT licensed (see LICENSE). It includes or links the components below.
 
-PC (ClaNotiNow.exe)
+PC (PingMen.exe)
 -------------------
 - .NET runtime and Windows Forms — MIT License, (c) .NET Foundation and Contributors
   https://github.com/dotnet/runtime  https://github.com/dotnet/winforms
@@ -29,4 +29,4 @@ Relay
 The full text of the Apache License 2.0 is at https://www.apache.org/licenses/LICENSE-2.0
 The full text of the MIT License is in each project's repository linked above.
 
-Claude and Claude Code are trademarks of Anthropic, PBC. ClaNotiNow is not affiliated with or endorsed by Anthropic.
+Claude and Claude Code are trademarks of Anthropic, PBC. PingMen is not affiliated with or endorsed by Anthropic.

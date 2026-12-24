@@ -1,5 +1,19 @@
 # 변경 기록 · Changelog
 
+## 1.9.0 (2026-12-25) — 새 이름 PingMen · New name: PingMen
+- **이름이 PingMen 으로 바뀌었습니다** (옛 이름 ClaNotiNow). 설정과 기록은 그대로 이어집니다. 연결한 폰은 QR 을 다시 찍지 않아도 되고, 옛 이름의 폰 앱에도 알림이 그대로 갑니다.
+- **Claude Code 후크도 이어받습니다**: 걸려 있던 후크를 새 이름의 파일로 바꿉니다 (바꾸기 전에 settings.json 을 백업). 열어 둔 Claude Code 세션이 부르는 옛 파일은 새 버전으로 바꿔 7일 동안 남겨 두므로 알림이 끊기지 않습니다.
+- **새 아이콘 · 시작 화면 · 색**: 아이콘과 시작 애니메이션을 새로 그리고, 버튼과 강조 색을 맞췄습니다 (Windows · Android).
+- **업데이트한 뒤 다시 켜기**: 업데이트가 끝나면 앱을 다시 열지 고를 수 있습니다. Android 는 다시 여는 것이 막혀 있으면 알림으로 알려 줍니다.
+- **명령줄**: `PingMen.exe status` 로 후크 상태를, `PingMen.exe test` 로 시험 알림을 확인합니다. `--json` 을 붙이면 다른 프로그램이 읽기 좋은 한 줄로 답합니다.
+
+---
+- **ClaNotiNow is now called PingMen.** Settings and history carry over. Your phone stays paired without scanning the QR again, and alerts also reach the phone app with the old name.
+- **Claude Code hooks carry over**: existing hooks are switched to the file with the new name (settings.json is backed up first). The old file, which sessions already open still call, is replaced with the new version and kept for 7 days, so no alert is lost.
+- **New icon, start animation and colours** on Windows and Android.
+- **Reopen after updating**: choose whether the app opens again when an update is finished. Android shows a notification when reopening is blocked.
+- **Command line**: `PingMen.exe status` shows the hook state and `PingMen.exe test` sends a test alert; add `--json` for a one-line answer that other programs can read.
+
 ## 1.8.0 (2026-12-24) — 모두 끝나면 내가 정한 말로 · Your own text when everything is done
 - **모든 작업이 끝났을 때 정해 둔 글을 알림으로**: 진행 중인 세션이 하나도 없으면 정한 글이 알림 제목으로 뜹니다 (기본 "모든 작업이 끝났습니다."). 무엇을 했는지는 그 아래에 나옵니다. '알림 규칙' 페이지에서 켜고 끄거나 글을 바꾸고, 폰으로 보내 볼 수 있습니다
 - 고침: Claude 가 뒤에서 에이전트를 돌리는 동안에도 '작업 완료' 알림이 오던 것. 이제 뒤의 작업까지 끝난 뒤에 알립니다

@@ -43,7 +43,7 @@ public sealed class MainForm : Form
     public MainForm()
     {
         NoFlicker.CloakUntilPainted(this);   // 처음 뜰 때 검은 화면 · 반쯤 그린 모습 안 보이게
-        Text = "ClaNotiNow";
+        Text = "PingMen";
         Font = Pal.Body;
         ClientSize = new Size(1000, 720);
         MinimumSize = new Size(860, 600);
@@ -142,7 +142,7 @@ public sealed class MainForm : Form
         "phone" => "폰 앱과 이 PC 를 QR 로 한 번 연결합니다",
         "claude" => "실행 방식과 Claude Code 후크",
         "rules" => "언제 · 무엇을 알릴지",
-        "theme" => "ReNow · DeckNow 와 같은 심플 라이트 · 심플 다크",
+        "theme" => "Rewynd · TapDeck 과 같은 심플 라이트 · 심플 다크",
         "about" => "버전 · 업데이트 · 링크",
         _ => "",
     };
@@ -181,7 +181,7 @@ public sealed class MainForm : Form
         var head = Card(page);
         var top = new Panel { Height = 76, Width = 620, BackColor = P.Surface, Margin = new Padding(0, 0, 0, 8) };
         var icon = new PictureBox { Size = new Size(64, 64), Location = new Point(0, 4), SizeMode = PictureBoxSizeMode.Zoom, BackColor = P.Surface, Image = AppIcon() };
-        var name = Ui.Text("ClaNotiNow", Pal.Huge, P.Text); name.Location = new Point(80, 2);
+        var name = Ui.Text("PingMen", Pal.Huge, P.Text); name.Location = new Point(80, 2);
         _homeSub = Ui.Sub(""); _homeSub.Location = new Point(82, 46);
         top.Controls.AddRange(new Control[] { icon, name, _homeSub });
         head.Add(top);
@@ -209,7 +209,7 @@ public sealed class MainForm : Form
 
     void BuildPhone(FlowLayoutPanel page)
     {
-        var c = Card(page, "QR 로 연결", "폰에 ClaNotiNow 앱을 설치하고 'QR 찍기'로 이 코드를 찍으세요. (또는 '코드 복사' → 폰의 '코드 붙여넣기')");
+        var c = Card(page, "QR 로 연결", "폰에 PingMen 앱을 설치하고 'QR 찍기'로 이 코드를 찍으세요. (또는 '코드 복사' → 폰의 '코드 붙여넣기')");
         var frame = new Panel { Size = new Size(256, 256), BackColor = Color.White, Margin = new Padding(0, 4, 0, 8), Padding = new Padding(8) };
         _qr.Dock = DockStyle.Fill;
         frame.Controls.Add(_qr);
@@ -218,12 +218,12 @@ public sealed class MainForm : Form
             Btn("코드 복사", (_, _) => { Clipboard.SetText(_cfg.PairUri); Toast("페어링 코드를 복사했습니다. 폰 앱의 '코드 붙여넣기'에 넣으세요."); }, glyph: Ui.GCopy),
             Btn("새 키 만들기", (_, _) =>
             {
-                if (MessageBox.Show(this, "새 비밀 주소와 암호 키를 만듭니다. 이미 연결한 폰은 다시 QR 을 찍어야 합니다.", "ClaNotiNow", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+                if (MessageBox.Show(this, "새 비밀 주소와 암호 키를 만듭니다. 이미 연결한 폰은 다시 QR 을 찍어야 합니다.", "PingMen", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
                 _cfg.NewKeys(); _cfg.Save(); DrawQr();
             }, glyph: Ui.GKey)));
         var s = Card(page, "보안");
         s.Add(Ui.Sub("알림은 이 PC 에서 암호화(AES-256-GCM)되어 중계 서버를 거쳐 폰에서만 풀립니다. 서버는 무작위 주소와 암호문만 봅니다. QR 이 다른 사람에게 보였다면 '새 키 만들기'를 누르세요."));
-        var a = Card(page, "폰 앱 받기", "Android 8.0 이상. 릴리스에서 ClaNotiNow-<버전>.apk 를 받아 설치합니다. 폰 앱도 스스로 업데이트를 확인합니다.");
+        var a = Card(page, "폰 앱 받기", "Android 8.0 이상. 릴리스에서 PingMen-<버전>.apk 를 받아 설치합니다. 폰 앱도 스스로 업데이트를 확인합니다.");
         a.Add(new Row(Btn("다운로드 페이지", (_, _) => Open(Updater.ReleasesUrl + "/latest"), glyph: Ui.GDownload)));
     }
 
@@ -245,7 +245,7 @@ public sealed class MainForm : Form
     void BuildRules(FlowLayoutPanel page)
     {
         var c = Card(page, "언제 알릴까요");
-        _deckNote = c.Add(Ui.Text("DeckNow 플러그인으로 쓰는 중이라 규칙 · 테스트는 DeckNow 앱 › 설정 › 실험실 › Claude Code 알림에서 고릅니다.", Pal.Body, P.Warn));
+        _deckNote = c.Add(Ui.Text("TapDeck 플러그인으로 쓰는 중이라 규칙 · 테스트는 TapDeck 앱 › 설정 › 실험실 › Claude Code 알림에서 고릅니다.", Pal.Body, P.Warn));
         _all = c.Add(new Radio("모든 세션이 끝났을 때 한 번", "진행 중인 세션이 모두 끝나면 세션별 요약을 묶어서 한 번 보냅니다."));
         _each = c.Add(new Radio("세션 하나가 끝날 때마다", "세션마다 따로 보냅니다."));
         c.Add(Ui.Sub("질문이 있거나 답을 기다리면 다른 세션이 돌고 있어도 바로 알립니다.", new Padding(0, 2, 0, 8)));
@@ -303,27 +303,29 @@ public sealed class MainForm : Form
     {
         var v = Card(page, "업데이트");
         v.Add(Ui.Text("지금 버전 " + Program.Version, Pal.Bold));
-        v.Add(Ui.Sub("새 버전을 ClaNotiNow 안에서 바로 받아 설치합니다."));
+        v.Add(Ui.Sub("새 버전을 PingMen 안에서 바로 받아 설치합니다."));
         _updCheck = Btn("업데이트 확인", async (_, _) => await CheckUpdate(true), glyph: Ui.GSync);
         v.Add(new Row(_updCheck));
         _updAuto = v.Add(new Switch("하루 한 번 자동으로 확인", "창을 열 때 새 버전이 있는지 봅니다"));
+        var again = v.Add(new Switch("업데이트한 뒤 다시 켜기", "끄면 새 버전으로 바꾸기만 하고 이 창은 열지 않습니다"));
+        again.Checked = _cfg.Relaunch; again.CheckedChanged += (_, _) => { _cfg.Relaunch = again.Checked; _cfg.Save(); };
         _updAuto.Checked = !_cfg.NoAutoUpdate;
         _updAuto.CheckedChanged += (_, _) => { _cfg.NoAutoUpdate = !_updAuto.Checked; _cfg.Save(); };
 
         var w = Card(page, "처음 설정", "처음 켤 때 나온 안내를 다시 엽니다: 테마 · 실행 방식 · 알림 규칙 · 폰 연결 · 업데이트 · 실험실 안내.");
         w.Add(new Row(Btn("처음 설정 다시", async (_, _) => await RunSetup(false), glyph: Ui.GSync)));
 
-        var a = Card(page, "ClaNotiNow", "Claude Code 가 일을 마치면 폰으로 알림. MIT 라이선스 · AI(Claude Code)로 만들었습니다. Anthropic 의 공식 앱이 아닙니다.");
+        var a = Card(page, "PingMen", "Claude Code 가 일을 마치면 폰으로 알림. MIT 라이선스 · AI(Claude Code)로 만들었습니다. Anthropic 의 공식 앱이 아닙니다.");
         a.Add(new Row(
-            Btn("웹사이트", (_, _) => Open("https://kgy9948.github.io/ClaNotiNow/"), glyph: Ui.GGlobe),
+            Btn("웹사이트", (_, _) => Open("https://kgy9948.github.io/PingMen/"), glyph: Ui.GGlobe),
             Btn("GitHub", (_, _) => Open("https://github.com/" + Updater.Repo), glyph: Ui.GLink),
             Btn("기록 폴더", (_, _) => Process.Start("explorer.exe", $"\"{Config.StateDir}\""), glyph: Ui.GFolder)));
         a.Add(new Row(
             Btn("버그 리포트", (_, _) => NamuLabs.SupportCore.ShowBugReport(this, new NamuLabs.SupportInfo
             {
-                App = "ClaNotiNow", Version = Updater.Current.ToString(3), ReportDir = Path.Combine(Config.StateDir, "reports"),
+                App = "PingMen", Version = Updater.Current.ToString(3), ReportDir = Path.Combine(Config.StateDir, "reports"),
                 Files = { Path.Combine(Config.StateDir, "log.txt"), Path.Combine(Config.StateDir, "log.old.txt") },
-                English = !System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ko"), Dark = Pal.Cur.Dark, Accent = Color.FromArgb(47, 168, 102)
+                English = !System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ko"), Dark = Pal.Cur.Dark, Accent = P.Accent
             })),
             Btn("이메일", (_, _) => NamuLabs.SupportCore.OpenEmail()),
             Btn("X", (_, _) => NamuLabs.SupportCore.OpenX()),
@@ -373,7 +375,7 @@ public sealed class MainForm : Form
 
     async Task SendTest()
     {
-        if (RunMode.Current(_cfg) == RunMode.DeckNow) { Toast("DeckNow 플러그인으로 쓰는 중입니다. DeckNow 앱 › 설정 › 실험실 › Claude Code 알림의 '테스트 알림'을 쓰세요."); return; }
+        if (RunMode.Current(_cfg) == RunMode.DeckNow) { Toast("TapDeck 플러그인으로 쓰는 중입니다. TapDeck 앱 › 설정 › 실험실 › Claude Code 알림의 '테스트 알림'을 쓰세요."); return; }
         _test.Enabled = false;
         try { string r = await Relay.SendAsync(Program.TestAlert(), _cfg); Log.Write("test  " + r); Toast(r == "보냄" ? "테스트 알림을 보냈습니다." : r); }
         catch (Exception ex) { Log.Write("test  오류 " + ex.Message); Toast("보내지 못했습니다: " + ex.Message); }
@@ -435,8 +437,8 @@ public sealed class MainForm : Form
         {
             RunMode.Installed => $"설치 위치 {Path.GetDirectoryName(Program.InstallPath)} · 시작 메뉴 · '설정 › 앱'에서 제거",
             RunMode.Portable => $"설정 · 기록이 {Config.ExeDir} 에 있습니다. exe 를 옮기면 '후크 설치'를 다시 누르세요.",
-            RunMode.DeckNow => "이 PC 의 DeckNow 가 알림을 보냅니다 (DeckNow 앱 › 설정 › 실험실 › Claude Code 알림).",
-            _ => "설치형 · 포터블 · DeckNow 플러그인 중에서 고르세요.",
+            RunMode.DeckNow => "이 PC 의 TapDeck 이 알림을 보냅니다 (TapDeck 앱 › 설정 › 실험실 › Claude Code 알림).",
+            _ => "설치형 · 포터블 · TapDeck 플러그인 중에서 고르세요.",
         };
         _deckNote.Visible = deck;
         foreach (Control c in new Control[] { _all, _each, _allDone, _allDoneText, _allDoneTest, _perm, _usageSw, _content2, _min, _server }) c.Enabled = !deck;
@@ -448,9 +450,9 @@ public sealed class MainForm : Form
         bool ok = n == HookSetup.Events.Length && !stale;
         string sl = HookSetup.StatusLine(marker) switch { "ours" => " + 사용량(statusLine)", "other" => " · 다른 statusLine 이 있어 사용량 알림은 꺼짐", _ => " · 사용량용 statusLine 없음" };
         string text = n == 0 ? "○ 아직 연결하지 않았습니다. 'Claude Code' 에서 '후크 설치'를 누르세요."
-            : stale ? "○ 후크가 다른 위치의 ClaNotiNow 를 가리킵니다. '후크 설치'를 다시 누르세요."
+            : stale ? "○ 후크가 다른 위치의 PingMen 을 가리킵니다. '후크 설치'를 다시 누르세요."
             : n < HookSetup.Events.Length ? $"○ 후크 일부만 있습니다 ({n}/{HookSetup.Events.Length}). '후크 설치'를 다시 누르세요."
-            : (deck ? "● 연결됨 · DeckNow 로 보냄" : "● 연결됨 · 작업 끝 · 질문 · 권한 확인") + sl;
+            : (deck ? "● 연결됨 · TapDeck 으로 보냄" : "● 연결됨 · 작업 끝 · 질문 · 권한 확인") + sl;
         foreach (var l in new[] { _hookState, _homeHook }) { l.Text = text; l.ForeColor = ok ? P.Good : P.Danger; }
         _sideBase = (ok ? "● 후크 연결됨" : "○ 후크 연결 필요") + "\n" + RunMode.Label(mode) + " · v" + Program.Version;
         _sideStatus.ForeColor = ok ? P.Good : P.Danger;
@@ -523,12 +525,12 @@ public sealed class MainForm : Form
                 if (st != "ok")
                 {
                     Toast(st == "off"
-                        ? "이 PC 에서 DeckNow 가 켜져 있지 않습니다. DeckNow 를 켜고 다시 고르세요."
-                        : "이 PC 의 DeckNow 에는 아직 ClaNotiNow 플러그인이 없습니다. DeckNow 를 최신 버전으로 업데이트한 뒤 다시 고르세요.");
+                        ? "이 PC 에서 TapDeck 이 켜져 있지 않습니다. TapDeck 을 켜고 다시 고르세요."
+                        : "이 PC 의 TapDeck 에는 아직 PingMen 플러그인이 없습니다. TapDeck 을 최신 버전으로 업데이트한 뒤 다시 고르세요.");
                     return;
                 }
                 backup = RunMode.ToDeckNow(_cfg);
-                Toast("DeckNow 플러그인으로 바꿨습니다. DeckNow 앱 › 설정 › 실험실 › 'Claude Code 알림'을 켜 두세요. 새로 시작하는 Claude Code 세션부터 적용됩니다." + Backup(backup));
+                Toast("TapDeck 플러그인으로 바꿨습니다. TapDeck 앱 › 설정 › 실험실 › 'Claude Code 알림'을 켜 두세요. 새로 시작하는 Claude Code 세션부터 적용됩니다." + Backup(backup));
             }
             else if (m == RunMode.Portable)
             {
@@ -539,8 +541,8 @@ public sealed class MainForm : Form
             {
                 bool elsewhere = !string.Equals(Path.GetFullPath(Environment.ProcessPath ?? Application.ExecutablePath), Program.InstallPath, StringComparison.OrdinalIgnoreCase);
                 backup = RunMode.ToInstalled(_cfg);
-                Toast("설치했습니다. 시작 메뉴에 ClaNotiNow 가 생겼고, 새로 시작하는 Claude Code 세션부터 알림이 옵니다." + StatusNote() + Backup(backup)
-                    + (elsewhere ? "\n\n설치된 ClaNotiNow 로 창을 다시 엽니다. 지금 이 exe 는 지워도 됩니다." : ""));
+                Toast("설치했습니다. 시작 메뉴에 PingMen 이 생겼고, 새로 시작하는 Claude Code 세션부터 알림이 옵니다." + StatusNote() + Backup(backup)
+                    + (elsewhere ? "\n\n설치된 PingMen 으로 창을 다시 엽니다. 지금 이 exe 는 지워도 됩니다." : ""));
                 if (elsewhere) { Process.Start(new ProcessStartInfo(Program.InstallPath) { UseShellExecute = false }); Close(); return; }
             }
         }
@@ -586,10 +588,10 @@ public sealed class MainForm : Form
         bool en = !System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ko");
         return new()
         {
-            App = "ClaNotiNow", Version = Updater.Current.ToString(3), English = en, Dark = P.Dark, Accent = Color.FromArgb(47, 168, 102), Font = Pal.Body,
+            App = "PingMen", Version = Updater.Current.ToString(3), English = en, Dark = P.Dark, Accent = P.Accent, Font = Pal.Body,
             Note = en ? "Alerts from Claude Code pause for a few seconds while it installs. Your phone stays paired, and hooks and settings are kept. Update the phone app separately on the phone."
                 : "설치하는 몇 초 동안 Claude Code 알림이 멈춥니다. 연결한 폰 · 후크 · 설정은 그대로라 QR 을 다시 찍지 않아도 됩니다. 폰 앱은 폰에서 따로 업데이트하세요.",
-            Asset = n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase), Apply = Updater.Launch, Quit = Close
+            Asset = n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase), Apply = Updater.Launch, Quit = Close, Relaunch = _cfg.Relaunch
         };
     }
 
@@ -601,7 +603,7 @@ public sealed class MainForm : Form
         if (_homeHook != null) RefreshHook();
     }
 
-    void Toast(string msg) => MessageBox.Show(this, msg, "ClaNotiNow");
+    void Toast(string msg) => MessageBox.Show(this, msg, "PingMen");
 }
 
 /// <summary>테마 미리보기 타일 (DeckNow 테마 페이지와 같은 작은 창 그림)</summary>

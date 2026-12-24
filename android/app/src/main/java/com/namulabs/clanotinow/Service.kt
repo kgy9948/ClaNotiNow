@@ -68,7 +68,7 @@ class ListenService : Service() {
         while (currentCoroutineContext().isActive && Store.paired) {
             try {
                 val since = Store.lastId ?: Store.pairedAt.toString()
-                val req = Request.Builder().url("${Store.server}/${Store.topic}/json?since=$since").header("User-Agent", "ClaNotiNow-Android/" + UpdateCheck.current(this)).build()
+                val req = Request.Builder().url("${Store.server}/${Store.topic}/json?since=$since").header("User-Agent", "PingMen-Android/" + UpdateCheck.current(this)).build()
                 Store.status = Store.s(R.string.st_connecting)
                 val c = http.newCall(req); call = c
                 c.execute().use { res ->
@@ -217,7 +217,7 @@ object Notifier {
 
     private fun post(ctx: Context, ch: String, title: String, text: String, big: String, id: Int, silent: Boolean = false, secretLock: Boolean = false) {
         val n: Notification = NotificationCompat.Builder(ctx, ch)
-            .setSmallIcon(R.drawable.ic_stat).setColor(0xFF2E8B57.toInt())
+            .setSmallIcon(R.drawable.ic_stat).setColor(0xFF2C7A2E.toInt())
             .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setAutoCancel(true).setContentIntent(openApp(ctx))

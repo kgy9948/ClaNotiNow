@@ -13,7 +13,7 @@ public static class Relay
     const int MaxPacked = 2900;   // ntfy 메시지 한도 4096 바이트 안에 base64 가 들어가도록
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
 
-    static Relay() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("ClaNotiNow/" + Program.Version);
+    static Relay() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("PingMen/" + Program.Version);
 
     public static string Seal(Alert a, byte[] key)
     {
@@ -37,7 +37,7 @@ public static class Relay
 
     public static Alert Open(string msg, byte[] key)
     {
-        if (!msg.StartsWith("cn1.")) throw new FormatException("ClaNotiNow 메시지가 아닙니다");
+        if (!msg.StartsWith("cn1.")) throw new FormatException("PingMen 메시지가 아닙니다");
         byte[] all = FromB64Url(msg[4..]);
         byte[] nonce = all[..12], tag = all[^16..], ct = all[12..^16], pt = new byte[ct.Length];
         using (var gcm = new AesGcm(key, 16)) gcm.Decrypt(nonce, ct, tag, pt, Encoding.ASCII.GetBytes("cn1"));

@@ -11,6 +11,9 @@ public static class HookSetup
     /// <summary>PreToolUse 는 질문 · 계획 승인 도구에만 (다른 도구마다 실행되지 않게)</summary>
     static string MatcherOf(string e) => e == "PreToolUse" ? "AskUserQuestion|ExitPlanMode" : null;
 
+    /// <summary>marker 가 들어 있는 명령인가. 이 앱의 표시면 옛 이름(ClaNotiNow)으로 걸어 둔 것도 내 것</summary>
+    static bool Ours(string command, string marker) => command != null && (command.Contains(marker, StringComparison.OrdinalIgnoreCase) || marker == Program.Marker && command.Contains("ClaNotiNow", StringComparison.OrdinalIgnoreCase));
+
     public static string SettingsPath =>
         Environment.GetEnvironmentVariable("CLANOTINOW_CLAUDE_SETTINGS") is { Length: > 0 } p ? p
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "settings.json");
@@ -30,7 +33,7 @@ public static class HookSetup
         foreach (var m in arr.OfType<JsonObject>())
             if (m["hooks"] is JsonArray hs)
                 foreach (var h in hs.OfType<JsonObject>())
-                    if (h["command"]?.GetValue<string>() is { } c && c.Contains(marker, StringComparison.OrdinalIgnoreCase)) return c;
+                    if (h["command"]?.GetValue<string>() is { } c && Ours(c, marker)) return c;
         return null;
     }
 
@@ -70,7 +73,7 @@ public static class HookSetup
     static string StatusOf(JsonObject root, string marker)
     {
         if (root?["statusLine"] is not JsonObject sl) return "none";
-        return sl["command"]?.GetValue<string>()?.Contains(marker, StringComparison.OrdinalIgnoreCase) == true ? "ours" : "other";
+        return Ours(sl["command"]?.GetValue<string>(), marker) ? "ours" : "other";
     }
 
     public static string Uninstall(string marker)
@@ -92,7 +95,7 @@ public static class HookSetup
     }
 
     static bool Has(JsonObject matcher, string marker) =>
-        matcher["hooks"] is JsonArray hs && hs.OfType<JsonObject>().Any(h => h["command"]?.GetValue<string>()?.Contains(marker, StringComparison.OrdinalIgnoreCase) == true);
+        matcher["hooks"] is JsonArray hs && hs.OfType<JsonObject>().Any(h => Ours(h["command"]?.GetValue<string>(), marker));
 
     static void RemoveOurs(JsonArray arr, string marker)
     {
@@ -100,7 +103,7 @@ public static class HookSetup
         {
             if (arr[i] is not JsonObject m || m["hooks"] is not JsonArray hs) continue;
             for (int j = hs.Count - 1; j >= 0; j--)
-                if (hs[j]?["command"]?.GetValue<string>()?.Contains(marker, StringComparison.OrdinalIgnoreCase) == true) hs.RemoveAt(j);
+                if (Ours(hs[j]?["command"]?.GetValue<string>(), marker)) hs.RemoveAt(j);
             if (hs.Count == 0) arr.RemoveAt(i);
         }
     }

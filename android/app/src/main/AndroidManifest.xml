@@ -22,10 +22,10 @@
 
     <application
         android:name=".App"
-        android:label="ClaNotiNow"
+        android:label="PingMen"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:theme="@style/Theme.ClaNotiNow"
+        android:theme="@style/Theme.PingMen"
         android:supportsRtl="true"
         android:allowBackup="false">
 
@@ -67,5 +67,6 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
+        <receiver android:name=".UpdatedReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
     </application>
 </manifest>

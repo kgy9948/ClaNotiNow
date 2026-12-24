@@ -16,11 +16,11 @@ public static class RunMode
 {
     public const string Installed = "installed", Portable = "portable", DeckNow = "decknow";
     public const string DeckMarker = "deck-claude";
-    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ClaNotiNow";
+    static string UninstallKey => (Config.TestRoot != null ? @"Software\NowTest\" : @"Software\Microsoft\Windows\CurrentVersion\Uninstall\") + "PingMen";
 
     public static string Label(string m) => m switch
     {
-        Installed => "설치형", Portable => "포터블", DeckNow => "DeckNow 플러그인", _ => "아직 고르지 않음",
+        Installed => "설치형", Portable => "포터블", DeckNow => "TapDeck 플러그인", _ => "아직 고르지 않음",
     };
 
     /// <summary>지금 실행 방식. 포터블 폴더면 포터블, 아니면 설정에 적힌 방식 (없으면 후크 상태로 짐작)</summary>
@@ -32,9 +32,41 @@ public static class RunMode
         return null;
     }
 
-    static string StartMenuLink => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "ClaNotiNow.lnk");
+    static string StartMenuLink => Path.Combine(Config.Folder(Environment.SpecialFolder.Programs), "PingMen.lnk");
     public static bool InstalledCopyExists => File.Exists(Program.InstallPath);
     static bool RunningFromInstallPath => string.Equals(Path.GetFullPath(Environment.ProcessPath ?? Application.ExecutablePath), Program.InstallPath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>이름이 바뀐 뒤 한 번: 걸려 있던 후크 · 시작 메뉴 · 제거 항목을 새 이름의 exe 로. 걸려 있지 않던 것은 새로 만들지 않음</summary>
+    public static void FromOldName(string exe = null)
+    {
+        try
+        {
+            string oldKey = UninstallKey.Replace("PingMen", "ClaNotiNow"), oldLink = Path.Combine(Path.GetDirectoryName(StartMenuLink)!, "ClaNotiNow.lnk");
+            if (File.Exists(Program.OldInstallPath) && !File.Exists(Program.InstallPath) && string.Equals(Path.GetFullPath(exe ?? Environment.ProcessPath!), Program.OldInstallPath, StringComparison.OrdinalIgnoreCase)) CopyWithRetry(Environment.ProcessPath!, Program.InstallPath);
+            if (File.Exists(Program.InstallPath))
+            {
+                bool had; using (var k = Registry.CurrentUser.OpenSubKey(oldKey)) had = k != null;
+                if (had) { RegisterUninstall(); Registry.CurrentUser.DeleteSubKeyTree(oldKey, false); }
+                if (File.Exists(oldLink)) { CreateShortcut(); if (File.Exists(StartMenuLink)) File.Delete(oldLink); }
+            }
+            // 후크: 옛 이름의 exe 를 부르고 있고 같은 폴더에 새 exe 가 있으면 그것으로
+            string c = HookSetup.InstalledCommand(Program.Marker); var m = System.Text.RegularExpressions.Regex.Match(c ?? "", "^\"([^\"]+)\"");
+            if (!m.Success) return;
+            string was = Path.GetFullPath(m.Groups[1].Value), now = Path.Combine(Path.GetDirectoryName(was)!, "PingMen.exe");
+            if (!Path.GetFileName(was).Equals("ClaNotiNow.exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(now)) return;
+            HookSetup.Install(Quote(now) + " hook", Program.Marker, HookSetup.StatusLine(Program.Marker) == "ours" ? Quote(now) + " statusline" : null);
+            Log.Write("후크를 새 이름의 exe 로 바꿈 · " + now);
+        }
+        catch (Exception ex) { Log.Write("옛 이름 이어받기 오류 " + ex.Message); }
+    }
+    /// <summary>옛 이름의 exe 를 아직 남겨 둘까: 새 버전의 사본으로 놓인 지 7일이 안 됐거나 (열려 있는 세션이 부름) 후크가 아직 그것을 부름</summary>
+    public static bool OldExeInUse()
+    {
+        string old = Path.Combine(Config.ExeDir, "ClaNotiNow.exe"), stamp = Path.Combine(Config.StateDir, "old-name.txt");
+        if (!File.Exists(old)) return false;
+        if (!File.Exists(stamp)) { Directory.CreateDirectory(Config.StateDir); File.WriteAllText(stamp, "옛 이름의 exe 를 새 버전으로 바꾼 날. 7일 뒤에 지웁니다."); return true; }
+        return DateTime.UtcNow - File.GetLastWriteTimeUtc(stamp) < TimeSpan.FromDays(7) || (HookSetup.InstalledCommand(Program.Marker) ?? "").Contains("ClaNotiNow.exe", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>후크가 불러야 할 실행 파일 (설치형 = 설치 위치, 포터블 = 지금 exe)</summary>
     public static string HookExe(string mode) => mode == Portable ? Path.GetFullPath(Environment.ProcessPath ?? Application.ExecutablePath) : Program.InstallPath;
@@ -71,7 +103,7 @@ public static class RunMode
     public static string ToPortable(Config c)
     {
         if (RunningFromInstallPath)
-            throw new InvalidOperationException("설치 폴더에서는 포터블로 바꿀 수 없습니다. ClaNotiNow.exe 를 원하는 폴더에 복사해 그 파일을 실행한 뒤 다시 고르세요.");
+            throw new InvalidOperationException("설치 폴더에서는 포터블로 바꿀 수 없습니다. PingMen.exe 를 원하는 폴더에 복사해 그 파일을 실행한 뒤 다시 고르세요.");
         c.Mode = Portable;
         c.SaveTo(Config.ExeDir);
         string backup = HookTo(HookExe(Portable));
@@ -115,7 +147,7 @@ public static class RunMode
         string backup = HookSetup.Install($"curl -s -m 5 --data-binary @- {url}hook", DeckMarker, $"curl -s -m 3 --data-binary @- {url}statusline");
         c.Mode = DeckNow;
         c.Save();
-        Log.Write("실행 방식: DeckNow 플러그인 · " + url);
+        Log.Write("실행 방식: TapDeck 플러그인 · " + url);
         return backup;
     }
 
@@ -134,7 +166,7 @@ public static class RunMode
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
         if (!RunningFromInstallPath)
         {
-            try { File.Delete(Program.InstallPath); } catch { }
+            foreach (var f in new[] { Program.InstallPath, Program.OldInstallPath }) try { File.Delete(f); } catch { }
             try { Directory.Delete(Path.GetDirectoryName(Program.InstallPath)!, false); } catch { }
         }
         if (!keepAppData)
@@ -175,13 +207,13 @@ public static class RunMode
         try
         {
             using var k = Registry.CurrentUser.CreateSubKey(UninstallKey);
-            k.SetValue("DisplayName", "ClaNotiNow");
+            k.SetValue("DisplayName", "PingMen");
             k.SetValue("DisplayVersion", Program.Version);
             k.SetValue("Publisher", "kgy9948 (NAMU.LABS)");
             k.SetValue("DisplayIcon", Program.InstallPath + ",0");
             k.SetValue("InstallLocation", Path.GetDirectoryName(Program.InstallPath)!);
             k.SetValue("UninstallString", $"\"{Program.InstallPath}\" uninstall");
-            k.SetValue("URLInfoAbout", "https://kgy9948.github.io/ClaNotiNow/");
+            k.SetValue("URLInfoAbout", "https://kgy9948.github.io/PingMen/");
             k.SetValue("NoModify", 1, RegistryValueKind.DWord);
             k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             k.SetValue("EstimatedSize", (int)(new FileInfo(Program.InstallPath).Length / 1024), RegistryValueKind.DWord);

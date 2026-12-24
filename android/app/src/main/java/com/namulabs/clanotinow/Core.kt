@@ -71,7 +71,7 @@ object Crypto {
     private val aad = "cn1".toByteArray()
 
     fun open(msg: String, key: ByteArray): JSONObject {
-        require(msg.startsWith("cn1.")) { "ClaNotiNow 메시지가 아닙니다" }
+        require(msg.startsWith("cn1.")) { "PingMen 메시지가 아닙니다" }
         val all = b64(msg.substring(4))
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, all, 0, 12))

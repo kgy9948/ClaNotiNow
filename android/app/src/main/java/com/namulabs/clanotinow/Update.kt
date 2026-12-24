@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit
  *  - '받아서 설치': APK 를 앱 캐시에 받아 Android 설치 화면을 연다 (처음 한 번은 '이 출처 허용' 필요)
  */
 object UpdateCheck {
-    const val REPO = "kgy9948/ClaNotiNow"
+    const val REPO = "kgy9948/PingMen"
     const val REPO_URL = "https://github.com/$REPO"
     private const val CH_UPDATE = "update"
 
@@ -83,7 +83,7 @@ object UpdateCheck {
     suspend fun latest(current: String): Release = withContext(Dispatchers.IO) {
         val r = try {
             val req = Request.Builder().url("https://api.github.com/repos/$REPO/releases/latest")
-                .header("Accept", "application/vnd.github+json").header("User-Agent", "ClaNotiNow-Android/$current").build()
+                .header("Accept", "application/vnd.github+json").header("User-Agent", "PingMen-Android/$current").build()
             http.newCall(req).execute().use { r ->
                 if (r.code == 404) return@use Release(error = Store.s(R.string.upd_no_release))
                 if (r.code == 403) return@use Release(error = Store.s(R.string.upd_rate))
@@ -119,7 +119,7 @@ object UpdateCheck {
         withContext(Dispatchers.Main) { status = null; if (force || p.getString("skip", null) != r.versionText) offer = r }
         if (fromService && p.getString("notified", null) != r.versionText) {
             p.edit().putString("notified", r.versionText).apply()
-            val n = NotificationCompat.Builder(ctx, CH_UPDATE).setSmallIcon(R.drawable.ic_stat).setColor(0xFF2E8B57.toInt())
+            val n = NotificationCompat.Builder(ctx, CH_UPDATE).setSmallIcon(R.drawable.ic_stat).setColor(0xFF2C7A2E.toInt())
                 .setContentTitle(ctx.getString(R.string.upd_n_title, r.versionText)).setContentText(ctx.getString(R.string.upd_n_text, cur))
                 .setAutoCancel(true).setContentIntent(Notifier.openApp(ctx)).build()
             runCatching { NotificationManagerCompat.from(ctx).notify(9, n) }
@@ -142,9 +142,9 @@ object UpdateCheck {
         val file = try {
             withContext(Dispatchers.IO) {
                 val dir = File(ctx.cacheDir, "update").apply { mkdirs() }
-                val f = File(dir, "ClaNotiNow-${r.versionText}.apk")
+                val f = File(dir, "PingMen-${r.versionText}.apk")
                 val part = File(dir, f.name + ".part")
-                http.newCall(Request.Builder().url(url).header("User-Agent", "ClaNotiNow-Android").build()).execute().use { resp ->
+                http.newCall(Request.Builder().url(url).header("User-Agent", "PingMen-Android").build()).execute().use { resp ->
                     if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
                     val body = resp.body ?: throw java.io.IOException(ctx.getString(R.string.upd_empty))
                     val total = body.contentLength().takeIf { it > 0 } ?: r.apkSize
@@ -170,6 +170,7 @@ object UpdateCheck {
         progress = -1
         try {
             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".update", file)
+            AfterUpdate.mark(ctx)
             ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
             status = ctx.getString(R.string.upd_opened)

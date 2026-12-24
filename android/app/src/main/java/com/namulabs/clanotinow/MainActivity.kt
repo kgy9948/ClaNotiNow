@@ -75,9 +75,9 @@ private class Pal(
 )
 private fun c(rgb: Long) = Color(0xFF000000 or rgb)
 private val SimpleLight = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xF0F1F6), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E),
-    c(0x22935A), c(0xE7F5EC), c(0x1B7A4A), c(0xDC3545), c(0xD68C00), c(0x2EA043))
+    c(0x2C7A2E), c(0xE8F3E8), c(0x256827), c(0xDC3545), c(0xD68C00), c(0x2EA043))
 private val SimpleDark = Pal(true, c(0x111215), c(0x1B1C21), c(0x24262D), c(0x2E3038), c(0xECECF1), c(0x9A9CAA),
-    c(0x2FA463), c(0x1F2027), c(0xFFFFFF), c(0xFF5D6C), c(0xFFC14D), c(0x46D17E))
+    c(0x3EAB40), c(0x1F2027), c(0xFFFFFF), c(0xFF5D6C), c(0xFFC14D), c(0x46D17E))
 private val LocalPal = staticCompositionLocalOf { SimpleDark }
 private val Coral = Color(0xFFFF8A5B)
 /** 카드 모서리 (DeckNow 12px × 4/3) · 컨트롤 모서리 (8px × 4/3) */
@@ -85,7 +85,7 @@ private val CardShape = RoundedCornerShape(16.dp)
 private val CtlShape = RoundedCornerShape(11.dp)
 
 private fun scheme(p: Pal) = if (p.dark)
-    darkColorScheme(primary = p.accent, onPrimary = Color.White, primaryContainer = p.selBg, onPrimaryContainer = p.selText,
+    darkColorScheme(primary = p.accent, onPrimary = c(0x101114), primaryContainer = p.selBg, onPrimaryContainer = p.selText,
         secondary = Coral, background = p.window, onBackground = p.text, surface = p.window, onSurface = p.text,
         surfaceVariant = p.surface2, onSurfaceVariant = p.sub, outline = p.border, outlineVariant = p.border, error = p.danger,
         surfaceContainerHighest = p.surface2)
@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) { super.attachBaseContext(Store.localize(newBase)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState); AfterUpdate.seen(this)
         enableEdgeToEdge()
         handleLink(intent)
         // 처음 켰으면 설정 마법사 (열리는 순간 '본 것'으로 쳐서 중간에 닫아도 다시 뜨지 않음). 알림 권한은 마법사 안에서 · 끝날 때 묻는다
@@ -196,7 +196,7 @@ private fun Screen() {
                 Image(painterResource(R.drawable.app_logo), null, Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("ClaNotiNow", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.text)
+                    Text("PingMen", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.text)
                     Text(stringResource(R.string.app_tagline, UpdateCheck.current(ctx)), fontSize = 13.sp, color = p.sub)
                 }
                 FilledTonalIconButton(onClick = { showSettings = !showSettings }, shape = CtlShape,
@@ -342,6 +342,8 @@ private fun SettingsCard(ctx: MainActivity, scope: kotlinx.coroutines.CoroutineS
         }
         NowCard(stringResource(R.string.update)) {
             Toggle(stringResource(R.string.update_daily), UpdateCheck.auto) { UpdateCheck.changeAuto(it) }
+            val again = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AfterUpdate.on(ctx)) }
+            Toggle(stringResource(R.string.update_reopen), again.value) { again.value = it; AfterUpdate.setOn(ctx, it) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.version_now, UpdateCheck.current(ctx)), Modifier.weight(1f), fontSize = 14.sp, color = p.text)
                 NowButton(stringResource(if (UpdateCheck.checking) R.string.checking else R.string.check_update), enabled = !UpdateCheck.checking) { scope.launch { UpdateCheck.autoCheck(ctx, force = true) } }
@@ -462,7 +464,7 @@ private fun bugBody(ctx: Context): String {
     val code = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)) }.getOrDefault(0L)
     return buildString {
         append(ctx.getString(R.string.bug_intro)).append('\n')
-        append("App: ClaNotiNow ${UpdateCheck.current(ctx)} ($code)\n")
+        append("App: PingMen ${UpdateCheck.current(ctx)} ($code)\n")
         append("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
         append("Device: ${Build.MANUFACTURER} ${Build.MODEL}\n")
         append("Language: ${Locale.getDefault().toLanguageTag()}\n")
@@ -491,7 +493,7 @@ private fun AboutCard(ctx: MainActivity) {
             NowButton(stringResource(R.string.email)) { mail(ctx, ctx.getString(R.string.contact_subject), "") }
             NowButton("X") { openUrl(ctx, "https://x.com/daenamu_Labs") }
             NowButton(stringResource(R.string.donate)) { openUrl(ctx, "https://kgy9948.github.io/#support") }
-            NowButton(stringResource(R.string.website)) { openUrl(ctx, "https://kgy9948.github.io/ClaNotiNow/") }
+            NowButton(stringResource(R.string.website)) { openUrl(ctx, "https://kgy9948.github.io/PingMen/") }
             NowButton("GitHub") { openUrl(ctx, UpdateCheck.REPO_URL) }
         }
         Text(stringResource(R.string.about_note), fontSize = 12.sp, color = p.sub)
@@ -614,7 +616,7 @@ private fun AlertCard(ctx: MainActivity, a: Alert) {
                 // 펼쳤을 때: 복사 · 공유 · 이 알림만 지우기
                 Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
-                        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ClaNotiNow", a.fullText()))
+                        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("PingMen", a.fullText()))
                         if (Build.VERSION.SDK_INT < 33) Toast.makeText(ctx, ctx.getString(R.string.copied), Toast.LENGTH_SHORT).show()
                     }) { Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.copy)) }
                     TextButton(onClick = {

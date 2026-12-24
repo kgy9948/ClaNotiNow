@@ -8,11 +8,11 @@
     <string name="clear_all_q">Delete all %1$d alerts? This cannot be undone.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
-    <string name="empty_history">Nothing yet. Press \'Send test alert\' in the ClaNotiNow window on your PC.</string>
+    <string name="empty_history">Nothing yet. Press \'Send test alert\' in the PingMen window on your PC.</string>
     <string name="paired_with">Connected to %1$s</string>
 
     <string name="connect_title">Connect to your PC</string>
-    <string name="connect_sub">Open ClaNotiNow on your PC and scan the QR code under \'Connect phone\'.</string>
+    <string name="connect_sub">Open PingMen on your PC and scan the QR code under \'Connect phone\'.</string>
     <string name="st_connected">Connected · waiting for alerts</string>
     <string name="st_preparing">Getting ready</string>
     <string name="st_connecting">Connecting…</string>
@@ -41,7 +41,7 @@
     <string name="reset5_d">When the 5-hour window refills</string>
     <string name="resetw">Weekly usage full reset alert</string>
     <string name="resetw_d">When weekly usage goes back to 0</string>
-    <string name="alerts_pc_note" formatted="false">Usage warnings (80 · 90 · 99 · 100%) and task alert rules are chosen in the ClaNotiNow window on your PC.</string>
+    <string name="alerts_pc_note" formatted="false">Usage warnings (80 · 90 · 99 · 100%) and task alert rules are chosen in the PingMen window on your PC.</string>
     <string name="battery_note">If alerts arrive late, exclude the app from battery optimization.</string>
     <string name="battery_btn">Exclude from battery optimization</string>
     <string name="channel_btn">Sound · vibration per type</string>
@@ -54,7 +54,7 @@
     <string name="quiet_now">Quiet right now</string>
 
     <string name="theme">Theme</string>
-    <string name="theme_sub">Simple Light · Simple Dark, the same as ReNow · DeckNow</string>
+    <string name="theme_sub">Simple Light · Simple Dark, the same as Rewynd · TapDeck</string>
     <string name="theme_follow">Follow this device\'s light/dark mode (auto)</string>
     <string name="theme_now">Device now: %1$s</string>
     <string name="dark_word">dark</string>
@@ -64,6 +64,7 @@
 
     <string name="update">Updates</string>
     <string name="update_daily">Check for a new version once a day</string>
+    <string name="update_reopen">Reopen after updating</string>
     <string name="version_now">Current version %1$s</string>
     <string name="checking">Checking…</string>
     <string name="check_update">Check for updates</string>
@@ -78,7 +79,7 @@
     <string name="upd_bad_tag">Could not read the version from the release tag: %1$s</string>
     <string name="upd_failed">Could not check: %1$s</string>
     <string name="upd_latest">You have the latest version (%1$s)</string>
-    <string name="upd_n_title">ClaNotiNow %1$s update</string>
+    <string name="upd_n_title">PingMen %1$s update</string>
     <string name="upd_n_text">Tap to download and install it in the app (now %1$s)</string>
     <string name="upd_no_apk">This release has no Android app (APK)</string>
     <string name="upd_allow">To install, turn on \'Allow from this source\', then come back and tap again</string>
@@ -89,7 +90,7 @@
     <string name="upd_opened">Opened the installer · tap \'Update\'</string>
     <string name="upd_open_fail">Could not open the installer: %1$s</string>
     <string name="ch_update">Updates</string>
-    <string name="ch_update_d">When a new ClaNotiNow version is out</string>
+    <string name="ch_update_d">When a new PingMen version is out</string>
 
     <string name="conn">Connection</string>
     <string name="test_phone">Test with this phone</string>
@@ -117,7 +118,7 @@
     <string name="search_hint">Search alerts</string>
     <string name="no_match">No alerts match.</string>
 
-    <string name="svc_title">ClaNotiNow is waiting</string>
+    <string name="svc_title">PingMen is waiting</string>
     <string name="svc_text">Waiting for Claude Code alerts from %1$s</string>
     <string name="svc_unpaired">Connect to your PC</string>
     <string name="ch_done">Task done</string>
@@ -137,7 +138,7 @@
     <string name="nag_prefix">⏰ Still waiting: %1$s</string>
 
     <string name="pe_read">Could not read the code</string>
-    <string name="pe_not">This is not a ClaNotiNow pairing code</string>
+    <string name="pe_not">This is not a PingMen pairing code</string>
     <string name="pe_server">The server address is missing</string>
     <string name="pe_topic">The topic is missing</string>
     <string name="pe_key">The key is missing</string>
@@ -148,8 +149,8 @@
     <string name="about_note">NAMU.LABS · MIT license · Alerts are encrypted on your PC (AES-256-GCM) and only opened on this phone.</string>
     <string name="bug_report">Send a bug report</string>
     <string name="bug_report_d">Opens an email with the app and Android version and the connection state filled in (no keys or topics).</string>
-    <string name="bug_subject">[ClaNotiNow Android] Bug report</string>
-    <string name="contact_subject">[ClaNotiNow Android] Question</string>
+    <string name="bug_subject">[PingMen Android] Bug report</string>
+    <string name="contact_subject">[PingMen Android] Question</string>
     <string name="bug_intro">Please describe what happened and when:\n\n\n--- Device info (added automatically) ---</string>
     <string name="email">Email</string>
     <string name="donate">Support</string>
@@ -175,9 +176,9 @@
     <string name="lab_sys_note">⚙ marks labs that change a phone system setting or permission. The value before turning on is saved; turning it off or \'Revert all\' puts it back exactly.</string>
     <string name="lab_dnd">🧪 ⚙ Questions break through Do Not Disturb</string>
     <string name="lab_dnd_d">Question and permission alerts ring even when the phone is in Do Not Disturb (needs Do Not Disturb access)</string>
-    <string name="lab_dnd_warn">What changes\n• Android permission \'Do Not Disturb access\' (ACCESS_NOTIFICATION_POLICY): you allow ClaNotiNow on a system screen.\n• A new notification channel \'Questions (ignore Do Not Disturb)\' (ask_dnd, bypassDnd = on) receives question alerts.\n\nPossible problems\n• Question alerts ring even in meetings or at night with Do Not Disturb on.\n• Apps with this permission can read and change Do Not Disturb settings (ClaNotiNow only creates one channel).\n\nHow to undo\n• Turn this off or use \'Labs › Revert all\': the channel is deleted, and if the app did not have the permission before, the permission screen opens (an app cannot give up the permission by itself, so switch it off there).\n• Uninstalling the app removes both the permission and the channel.</string>
+    <string name="lab_dnd_warn">What changes\n• Android permission \'Do Not Disturb access\' (ACCESS_NOTIFICATION_POLICY): you allow PingMen on a system screen.\n• A new notification channel \'Questions (ignore Do Not Disturb)\' (ask_dnd, bypassDnd = on) receives question alerts.\n\nPossible problems\n• Question alerts ring even in meetings or at night with Do Not Disturb on.\n• Apps with this permission can read and change Do Not Disturb settings (PingMen only creates one channel).\n\nHow to undo\n• Turn this off or use \'Labs › Revert all\': the channel is deleted, and if the app did not have the permission before, the permission screen opens (an app cannot give up the permission by itself, so switch it off there).\n• Uninstalling the app removes both the permission and the channel.</string>
     <string name="lab_dnd_grant">Allow Do Not Disturb access (not granted yet)</string>
-    <string name="lab_dnd_revoke">Opened the Do Not Disturb access screen. Switch ClaNotiNow off there to restore the original state.</string>
+    <string name="lab_dnd_revoke">Opened the Do Not Disturb access screen. Switch PingMen off there to restore the original state.</string>
     <string name="ch_ask_dnd">Questions (ignore Do Not Disturb)</string>
     <string name="ch_ask_dnd_d">Question and permission alerts while the lab \'Questions break through Do Not Disturb\' is on</string>
     <string name="lab_mobile">🧪 ⚙ Keep mobile data always on</string>
@@ -187,7 +188,7 @@
     <string name="lab_restore_fail">Could not write the original value back (permission removed). Restore it from a PC with:\n%1$s</string>
     <string name="lab_lock">🧪 Hide content on the lock screen</string>
     <string name="lab_lock_d">Alerts that arrive while the phone is locked show only \'New alert\'; the content appears when you unlock</string>
-    <string name="hidden_title">ClaNotiNow</string>
+    <string name="hidden_title">PingMen</string>
     <string name="hidden_text">New alert · unlock to see the content</string>
     <string name="lab_clear">🧪 Clear answered question alerts</string>
     <string name="lab_clear_d">When the next alert from the same session arrives (Claude is moving again), its earlier question alert is removed from the shade</string>
@@ -207,7 +208,7 @@
     <string name="wiz_back">Back</string>
     <string name="wiz_next">Next</string>
     <string name="wiz_start">Get started</string>
-    <string name="wiz_welcome">Welcome to ClaNotiNow</string>
+    <string name="wiz_welcome">Welcome to PingMen</string>
     <string name="wiz_look_t">Look</string>
     <string name="wiz_look_d">This phone gets an alert when Claude Code on your PC finishes or asks something. A few quick choices; you can skip any step.</string>
     <string name="wiz_perm_t">Getting alerts</string>
@@ -224,8 +225,8 @@
     <string name="wiz_quiet_t">Quiet hours (Do Not Disturb)</string>
     <string name="wiz_quiet_d">Alerts in this time range arrive silently and stay in the list. Off by default.</string>
     <string name="wiz_pair_t">Connect to your PC</string>
-    <string name="wiz_pair_d">On the PC, open ClaNotiNow and scan the QR under \'Connect phone\' (or \'Copy code\' there, then \'Paste code\' here). You can also do this later.</string>
-    <string name="wiz_pair_none">Not connected yet. Get ClaNotiNow.exe for the PC from the GitHub release page.</string>
+    <string name="wiz_pair_d">On the PC, open PingMen and scan the QR under \'Connect phone\' (or \'Copy code\' there, then \'Paste code\' here). You can also do this later.</string>
+    <string name="wiz_pair_none">Not connected yet. Get PingMen.exe for the PC from the GitHub release page.</string>
     <string name="wiz_labs_t">Labs</string>
     <string name="wiz_labs_d">Optional experimental features, all off. ⚙ ones show what they change and ask again before turning on.</string>
     <string name="wiz_done_t">All set</string>
