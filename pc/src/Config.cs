@@ -54,23 +54,56 @@ public sealed class Config
 
     public static Config Load()
     {
-        Config c = null;
-        try { if (File.Exists(FilePath)) c = JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath), Opt); } catch { }
-        c ??= new Config();
+        var c = Read(FilePath, out bool busy);
+        // 깨졌거나 비었으면 나란히 저장해 둔 것에서: 새로 시작하면 키가 바뀌어 폰을 다시 연결해야 함
+        if (c == null && Read(FilePath + ".bak", out _) is { } b) { c = b; if (!busy) try { c.Save(); } catch { } }
+        else if (c is { Paired: true } && !File.Exists(FilePath + ".bak")) try { Put(FilePath + ".bak", JsonSerializer.SerializeToUtf8Bytes(c, Opt)); } catch { }
+        bool fresh = c == null; c ??= new Config();
         c.Rules ??= new Rules();
-        if (!c.Paired) { c.NewKeys(); c.Save(); }
+        if (!c.Paired) { c.NewKeys(); if (busy && fresh) c._busy = true; else c.Save(); }
         return c;
     }
+    /// <summary>파일은 있는데 다른 프로그램이 잡고 있어 읽지 못했음: 새 키로 덮어쓰지 않음</summary>
+    bool _busy;
+    /// <summary>읽지 못하면 null. busy = 있는데 잡혀 있음 (여러 후크가 한꺼번에 돌므로 잠깐 기다려 다시 봄)</summary>
+    static Config Read(string path, out bool busy)
+    {
+        busy = false;
+        for (int i = 0; i < 20; i++)
+            try
+            {
+                if (!File.Exists(path)) return null;
+                using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); using var r = new StreamReader(s);
+                busy = false; var c = JsonSerializer.Deserialize<Config>(r.ReadToEnd(), Opt); return c;
+            }
+            catch (JsonException) { return null; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { busy = true; Thread.Sleep(50); }
+        return null;
+    }
 
-    public void Save() => SaveTo(Dir);
+    public void Save()
+    {
+        if (_busy) throw new IOException("config.json");
+        SaveTo(Dir);
+    }
 
     /// <summary>지정한 폴더의 config.json 으로 저장 (실행 방식을 바꿀 때: 키를 그대로 옮겨 폰을 다시 페어링하지 않게)</summary>
     public void SaveTo(string dir)
     {
         Directory.CreateDirectory(dir);
-        string path = Path.Combine(dir, "config.json"), tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(this, Opt));
-        File.Move(tmp, path, true);
+        string path = Path.Combine(dir, "config.json"); var b = JsonSerializer.SerializeToUtf8Bytes(this, Opt);
+        Put(path, b); try { Put(path + ".bak", b); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+    /// <summary>디스크까지 다 쓴 다음에 바꿔 끼움 (전원이 나가도 반쯤 쓴 파일이 남지 않게). 이름은 프로세스마다 다르게</summary>
+    static void Put(string path, byte[] b)
+    {
+        string tmp = path + "." + Environment.ProcessId + ".tmp";
+        try
+        {
+            using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { s.Write(b); s.Flush(true); }
+            for (int i = 0; ; i++) try { File.Move(tmp, path, true); return; } catch (Exception ex) when (i < 20 && ex is IOException or UnauthorizedAccessException) { Thread.Sleep(50); }
+        }
+        finally { try { File.Delete(tmp); } catch { } }
     }
 
     /// <summary>새 비밀 토픽 + 새 암호 키. 기존 폰은 다시 페어링해야 한다</summary>

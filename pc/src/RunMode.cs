@@ -154,7 +154,7 @@ public static class RunMode
     // ── 정리 ──
     static void RemovePortableFiles(string dir)
     {
-        foreach (var f in new[] { "config.json", "log.txt", "usage.json" })
+        foreach (var f in new[] { "config.json", "config.json.bak", "log.txt", "usage.json" })
             try { File.Delete(Path.Combine(dir, f)); } catch { }
         try { Directory.Delete(Path.Combine(dir, "state"), true); } catch { }
     }

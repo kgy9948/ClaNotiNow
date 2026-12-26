@@ -1,5 +1,15 @@
 # 변경 기록 · Changelog
 
+## 1.9.1 (2026-12-26) — Android 개발자 확인 안내 · Android developer verification notice
+- **Android 1.9.1**: 앱을 켜면 Google 의 'Android 개발자 확인' 제도를 알려 주는 안내가 나옵니다. 이번만 닫기 · 다음 업데이트까지 닫기 · 평생 보지 않기 중에서 고르고, 설정에서 다시 볼 수 있습니다
+- **PC**: 전원이 나가거나 다른 프로그램이 잡고 있어 설정 파일을 읽지 못해도 폰 연결과 설정을 잃지 않습니다. 설정을 나란히 하나 더 저장해 두었다가 거기서 되살립니다
+- **PC**: 앱 안에서 받은 새 버전을 릴리스의 확인 값(SHA-256)과 견줍니다. 인터넷이 중간에 멈추면 30초 뒤에 알려 줍니다
+
+---
+- **Android 1.9.1**: A notice about Google's Android developer verification appears when the app opens. Close it once, until the next update or for good; Settings can bring it back
+- **PC**: your phone pairing and settings survive a power cut or a settings file that another program is holding. A second copy is kept and used when the first cannot be read
+- **PC**: new versions downloaded inside the app are checked against the release's SHA-256, and a stalled download tells you after 30 seconds
+
 ## 1.9.0 (2026-12-25) — 새 이름 PingMen · New name: PingMen
 - **이름이 PingMen 으로 바뀌었습니다** (옛 이름 ClaNotiNow). 설정과 기록은 그대로 이어집니다. 연결한 폰은 QR 을 다시 찍지 않아도 되고, 옛 이름의 폰 앱에도 알림이 그대로 갑니다.
 - **Claude Code 후크도 이어받습니다**: 걸려 있던 후크를 새 이름의 파일로 바꿉니다 (바꾸기 전에 settings.json 을 백업). 열어 둔 Claude Code 세션이 부르는 옛 파일은 새 버전으로 바꿔 7일 동안 남겨 두므로 알림이 끊기지 않습니다.

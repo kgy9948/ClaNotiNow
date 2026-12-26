@@ -26,6 +26,11 @@ Relay
 - ntfy (https://ntfy.sh) is used as the default message relay. It only receives encrypted payloads.
   ntfy is a separate service by Philipp C. Heckel, Apache License 2.0 / GPLv2.
 
+Android app
+-----------
+- FreeDroidWarn (woheller69, Apache License 2.0): text and links of the Android developer verification notice.
+  https://github.com/woheller69/FreeDroidWarn
+
 The full text of the Apache License 2.0 is at https://www.apache.org/licenses/LICENSE-2.0
 The full text of the MIT License is in each project's repository linked above.
 

@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -78,6 +79,8 @@ private val SimpleLight = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xF0F1F6), c(0x
     c(0x2C7A2E), c(0xE8F3E8), c(0x256827), c(0xDC3545), c(0xD68C00), c(0x2EA043))
 private val SimpleDark = Pal(true, c(0x111215), c(0x1B1C21), c(0x24262D), c(0x2E3038), c(0xECECF1), c(0x9A9CAA),
     c(0x3EAB40), c(0x1F2027), c(0xFFFFFF), c(0xFF5D6C), c(0xFFC14D), c(0x46D17E))
+/** 켤 때 나오는 'Android 개발자 확인' 안내의 색 (설정 '안내 다시 보기'도 같이 씀) */
+private fun warnLook(c: Context) = (if (when (Store.theme) { "dark" -> true; "light" -> false; else -> NowBoot.systemDark(c) }) SimpleDark else SimpleLight).let { FreeDroidWarn.Look(it.surface.toArgb(), it.text.toArgb(), it.sub.toArgb(), it.border.toArgb(), it.accent.toArgb(), 16f) }
 private val LocalPal = staticCompositionLocalOf { SimpleDark }
 private val Coral = Color(0xFFFF8A5B)
 /** 카드 모서리 (DeckNow 12px × 4/3) · 컨트롤 모서리 (8px × 4/3) */
@@ -143,13 +146,15 @@ class MainActivity : ComponentActivity() {
             }
         }
         NowBoot.play(this, savedInstanceState, when (Store.theme) { "dark" -> true; "light" -> false; else -> NowBoot.systemDark(this) })
+        FreeDroidWarn.korean = { resources.configuration.locales[0].language == "ko" }
+        FreeDroidWarn.attach(this, savedInstanceState, { warnLook(this) }, ready = { !Store.wizardOpen && !NowBoot.showing })
     }
 
     // 앱을 보고 있는 동안 · 본 뒤에는 '답 안 한 질문 다시 알리기'를 멈춘다
     override fun onResume() { super.onResume(); visible = true; Store.lastSeen = System.currentTimeMillis() }
     override fun onPause() { visible = false; Store.lastSeen = System.currentTimeMillis(); super.onPause() }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleLink(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); FreeDroidWarn.newIntent(this, intent); handleLink(intent) }
 
     private fun handleLink(i: Intent?) {
         val d = i?.data ?: return
@@ -496,6 +501,8 @@ private fun AboutCard(ctx: MainActivity) {
             NowButton(stringResource(R.string.website)) { openUrl(ctx, "https://kgy9948.github.io/PingMen/") }
             NowButton("GitHub") { openUrl(ctx, UpdateCheck.REPO_URL) }
         }
+        NowButton(FreeDroidWarn.againText()) { FreeDroidWarn.again(ctx) { warnLook(ctx) } }
+        Text(FreeDroidWarn.creditText(), fontSize = 12.sp, color = p.sub)
         Text(stringResource(R.string.about_note), fontSize = 12.sp, color = p.sub)
     }
 }
